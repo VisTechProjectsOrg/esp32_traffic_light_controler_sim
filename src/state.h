@@ -2,7 +2,6 @@
 
 #include <Arduino.h>
 #include <config.h>
-#include <ESPAsyncWebServer.h>
 #include <Preferences.h>
 
 // Shared state for the controller. The subsystems (traffic, ped, proximity, web)
@@ -27,8 +26,6 @@ enum PedState
   PED_OFF
 };
 
-extern AsyncWebServer server;
-extern AsyncWebSocket ws;
 extern Preferences preferences;
 
 // --- traffic (owned by traffic.cpp) ---

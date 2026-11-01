@@ -273,10 +273,8 @@ output name or its position number to toggle one relay. Header labels are easy t
       The dimming itself is not used.
 - [ ] Give the TF-Luna new UART pins. 25/26 in `LidarHelper.h` now carry relays, so the sensor is
       compiled out until it has somewhere to go.
-- [ ] Decouple the subsystems from the websocket: `signals.cpp`, `ped.cpp`, `traffic.cpp` and
-      `proximity.cpp` each reach for `ws` directly and hand-build JSON, so the relay layer depends on
-      the web stack and the message shapes are scattered across four files. Move them behind a notify
-      API that only `webserver.cpp` implements.
+- [x] Subsystems no longer touch the websocket: they call the notify API in `src/notify.h`,
+      which only `webserver.cpp` implements and where every message is built.
 - [x] Boot splash now waits on the artwork as well as the config and state.
 - [x] Lighter frontend: the vehicle head is inline SVG and the traffic-light PNGs are gone; cat
       mode loads its WebP artwork only when it is on. See `docs/frontend-rewrite.md`.

@@ -1,8 +1,6 @@
 #include "state.h"
 #include <config.h>
 
-AsyncWebServer server(80);
-AsyncWebSocket ws("/ws");
 Preferences preferences;
 
 LightState currentLightState = OFF;

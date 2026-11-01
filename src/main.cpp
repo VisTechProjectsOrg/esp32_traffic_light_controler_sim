@@ -142,7 +142,7 @@ void loop()
 
   pollSerialConsole();
 
-  ws.cleanupClients();
+  cleanupWebClients();
 
   if (testMode)
   {

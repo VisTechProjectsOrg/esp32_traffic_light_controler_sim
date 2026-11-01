@@ -50,6 +50,7 @@ float proximityRaw();
 float proximityFiltered();
 int16_t proximityStrength();
 float proximityBaseline();
+int16_t proximityTemp(); // sensor die temperature, C
 bool proximityBaselineValid();
 bool proximitySensorConnected();
 

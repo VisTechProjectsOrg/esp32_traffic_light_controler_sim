@@ -1,5 +1,6 @@
 #include "ped.h"
 #include "signals.h"
+#include "notify.h"
 #include <config.h>
 
 #ifdef PED_SIGNAL_ENABLED
@@ -59,8 +60,7 @@ void setPedState(PedState state)
     break;
   }
 
-  String jsonResponse = "{\"ped_state\":\"" + String(pedStateName(state)) + "\"}";
-  ws.textAll(jsonResponse);
+  notifyPedState(state);
 }
 
 unsigned long pedPhaseDuration()

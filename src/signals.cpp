@@ -1,5 +1,6 @@
 #include "signals.h"
 #include "state.h"
+#include "notify.h"
 #include <config.h>
 
 #ifdef RGB_LED_ENABLED
@@ -85,9 +86,7 @@ void set_traffic_light(boolean LED_red_state, boolean LED_yellow_state, boolean 
   else if (LED_green_state)
     state = "green";
 
-  // Send the state to the client, normal mode or cat mode
-  String jsonResponse = "{\"state\":\"" + state + (themeMode ? "_cat" : "") + "\"}";
-  ws.textAll(jsonResponse);
+  notifyLightState(state);
 }
 
 #ifdef PED_SIGNAL_ENABLED

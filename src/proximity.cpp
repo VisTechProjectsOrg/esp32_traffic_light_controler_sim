@@ -1,6 +1,6 @@
 #include "proximity.h"
 #include "signals.h"
-#include "webserver.h"
+#include "notify.h"
 #include <config.h>
 
 #ifdef DISTANCE_SENSOR_ENABLED
@@ -113,6 +113,7 @@ float proximityRaw() { return rawFt; }
 float proximityFiltered() { return filteredFt; }
 int16_t proximityStrength() { return lastStrength; }
 float proximityBaseline() { return baseline; }
+int16_t proximityTemp() { return lastTemp; }
 bool proximityBaselineValid() { return baselineValid; }
 
 bool proximitySensorConnected()
@@ -137,7 +138,7 @@ static void reportConnection()
   reportedOnce = true;
   reportedConnected = connected;
   Serial.println(connected ? "[PROX] sensor detected" : "[PROX] no sensor detected");
-  ws.textAll(String("{\"sensor_disconnected\":") + (connected ? "false" : "true") + "}");
+  notifySensorConnected(connected);
 }
 
 void proximityRelearnBaseline()
@@ -233,7 +234,7 @@ static void updateBaseline(unsigned long now, bool haveReading)
       baseline = baselineCandidate;
       baselineValid = true;
       Serial.printf("[PROX] baseline learned: %.2f ft\n", baseline);
-      ws.textAll("{\"proximity_baseline\":" + String(baseline, 2) + "}");
+      notifyProximityBaseline(baseline);
     }
   }
 }
@@ -272,17 +273,7 @@ static void pushDiagnostics(unsigned long now)
     return;
   lastDiagPush = now;
 
-  String msg = "{\"proximity\":{\"state\":\"" + String(proximityStateName(state)) +
-               "\",\"zone\":\"" + String(proximityZoneName(zone)) +
-               "\",\"raw\":" + String(rawFt, 2) +
-               ",\"filtered\":" + String(filteredFt, 2) +
-               ",\"strength\":" + String(lastStrength) +
-               ",\"baseline\":" + String(baseline, 2) +
-               ",\"baseline_valid\":" + String(baselineValid ? "true" : "false") +
-               ",\"connected\":" + String(proximitySensorConnected() ? "true" : "false") + "}}";
-  ws.textAll(msg);
-
-  notifyAllClientsDistance(filteredFt, lastTemp);
+  notifyProximity();
 }
 
 // --- sampling -------------------------------------------------------------

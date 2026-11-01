@@ -1,6 +1,7 @@
 #include "traffic.h"
 #include "signals.h"
 #include "ped.h"
+#include "notify.h"
 #include <config.h>
 
 // Proximity may own the lamps without stopping the clock. While it does, the phase
@@ -117,16 +118,7 @@ void cycleLights()
           state = "green";
       }
 
-      if (themeMode) // return either the cat light or nomal traffic light
-      {
-        String jsonResponse = "{\"state\":\"" + state + "_cat\"}";
-        ws.textAll(jsonResponse);
-      }
-      else
-      {
-        String jsonResponse = "{\"state\":\"" + state + "\"}";
-        ws.textAll(jsonResponse);
-      }
+      notifyLightState(state);
     }
     return;
   }

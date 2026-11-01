@@ -4,6 +4,7 @@
 #include "traffic.h"
 #include "ped.h"
 #include "proximity.h"
+#include "notify.h"
 #include <config.h>
 #include <SPIFFS.h>
 #include <WiFi.h>
@@ -28,12 +29,63 @@ AsyncWebServerResponse *spiffsPage(AsyncWebServerRequest *request, const char *p
   return request->beginResponse(SPIFFS, path, "text/html; charset=utf-8");
 }
 
-void notifyAllClients(String message)
+AsyncWebServer server(80);
+static AsyncWebSocket ws("/ws");
+
+void cleanupWebClients()
 {
-  for (int i = 0; i < ws.count(); i++)
-  {
-    ws.text(i, message);
-  }
+  ws.cleanupClients();
+}
+
+// --- notify API (notify.h): every websocket message the pages get is built here ---
+
+void notifyLightState(const String &state)
+{
+  ws.textAll("{\"state\":\"" + state + (themeMode ? "_cat" : "") + "\"}");
+}
+
+#ifdef PED_SIGNAL_ENABLED
+void notifyPedState(PedState state)
+{
+  ws.textAll("{\"ped_state\":\"" + String(pedStateName(state)) + "\"}");
+}
+#endif
+
+void notifySensorConnected(bool connected)
+{
+  ws.textAll(String("{\"sensor_disconnected\":") + (connected ? "false" : "true") + "}");
+}
+
+void notifyProximityBaseline(float baseline)
+{
+  ws.textAll("{\"proximity_baseline\":" + String(baseline, 2) + "}");
+}
+
+// The sensor card's fields, shared by the websocket push and /proximity_control.
+static void fillProximityDiagnostics(JsonObject out)
+{
+  out["state"] = proximityStateName(proximityState());
+  out["zone"] = proximityZoneName(proximityZone());
+  out["raw"] = proximityRaw();
+  out["filtered"] = proximityFiltered();
+  out["strength"] = proximityStrength();
+  out["baseline"] = proximityBaseline();
+  out["baseline_valid"] = proximityBaselineValid();
+  out["connected"] = proximitySensorConnected();
+}
+
+void notifyProximity()
+{
+  JsonDocument doc;
+  fillProximityDiagnostics(doc["proximity"].to<JsonObject>());
+  String msg;
+  serializeJson(doc, msg);
+  ws.textAll(msg);
+
+  // -1 means no target this pass.
+  float distance = proximityFiltered();
+  ws.textAll("{\"distance\":" + (distance == -1 ? String("null") : String(distance)) +
+             ",\"sensor_temp\":" + String(proximityTemp()) + "}");
 }
 
 void handleRoot(AsyncWebServerRequest *request)
@@ -434,21 +486,6 @@ void handleFirmwareUpdateStateReset(AsyncWebServerRequest *request)
   request->send(200, "application/json", "{\"message\": \"OTA state reset\"}");
 }
 
-void notifyAllClientsDistance(float distance, int16_t &outTemp)
-{
-  String jsonResponse;
-  if (distance == -1)
-  {
-    jsonResponse = "{\"distance\":null,\"sensor_temp\":" + String(outTemp) + "}";
-  }
-  else
-  {
-    jsonResponse = "{\"distance\":" + String(distance) + ",\"sensor_temp\":" + String(outTemp) + "}";
-  }
-  ws.textAll(jsonResponse);
-  // Serial.println("Distance: " + String(distance) + " FT, Temp: " + String(outTemp) + " C | notify all
-}
-
 #ifdef PED_SIGNAL_ENABLED
 // Bench test endpoints used by tools/signal_test_gui.py.
 // /test_mode suspends the cycle, /set_output asserts one relay channel so you can
@@ -610,14 +647,7 @@ void handleProximityControl(AsyncWebServerRequest *request, uint8_t *data, size_
   }
 
   JsonDocument out;
-  out["state"] = proximityStateName(proximityState());
-  out["zone"] = proximityZoneName(proximityZone());
-  out["raw"] = proximityRaw();
-  out["filtered"] = proximityFiltered();
-  out["strength"] = proximityStrength();
-  out["baseline"] = proximityBaseline();
-  out["baseline_valid"] = proximityBaselineValid();
-  out["connected"] = proximitySensorConnected();
+  fillProximityDiagnostics(out.to<JsonObject>());
 
   String body;
   serializeJson(out, body);
