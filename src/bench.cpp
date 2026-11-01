@@ -179,9 +179,9 @@ struct PedTime
 };
 
 static const PedTime pedTimes[] = {
-    {"walk", "ped_walk", &ped_walk_duration, 0, 120},
-    {"fdw", "ped_fdw", &ped_fdw_duration, 3, 99},
-    {"dw", "ped_dw", &ped_dw_duration, 1, 60},
+    {"walk", "ped_walk", &ped_walk_duration, 0, (long)PED_MAX_WALK_S},
+    {"fdw", "ped_fdw", &ped_fdw_duration, (long)PED_MIN_FDW_S, (long)PED_MAX_FDW_S},
+    {"dw", "ped_dw", &ped_dw_duration, (long)PED_MIN_DW_S, (long)PED_MAX_DW_S},
     {"delay", "ped_delay", &ped_start_delay, 0, (long)PED_MAX_START_DELAY_S},
 };
 

@@ -27,4 +27,12 @@ const unsigned long PED_MIN_WALK_MS = 0;
 // Longest wait between the light changing and the crossing starting.
 const unsigned long PED_MAX_START_DELAY_S = 30;
 
+// Bounds on the ped times in seconds, shared by the web handler and the serial console.
+// Keep them in step with the min/max on the settings form.
+const unsigned long PED_MAX_WALK_S = 120;
+const unsigned long PED_MIN_FDW_S = 3;
+const unsigned long PED_MAX_FDW_S = 99;
+const unsigned long PED_MIN_DW_S = 1;
+const unsigned long PED_MAX_DW_S = 60;
+
 #endif

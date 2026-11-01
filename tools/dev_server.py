@@ -86,7 +86,8 @@ class Board:
         return lamp + ("_cat" if self.cat else "")
 
     def config(self):
-        return dict(self.cfg, distance_sensor_connected=False, version_firmware="sim",
+        return dict(self.cfg, distance_sensor_built=False, distance_sensor_connected=False,
+                    version_firmware="sim",
                     version_spiffs=self.spiffs_version())
 
     def state(self):

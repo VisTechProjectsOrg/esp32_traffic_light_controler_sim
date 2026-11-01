@@ -178,13 +178,11 @@ fix; history scrubbing does not help once public.
 2. **Rotate the WiFi password** that is in git history.
 3. **Give the TF-Luna new UART pins** in `LidarHelper.h` and turn `DISTANCE_SENSOR_ENABLED` back on.
    Pick pins with a pull-up available - 34-39 have none, and a floating RX would look like a sensor.
-4. **Validate `/set_config` and `/ped_control` in the firmware.** The UI bounds every field, but
-   the handlers store whatever arrives, so a hand-made request can still save a zero delay.
-5. Decouple the subsystems from the websocket.
-6. The sensor card has only been driven with injected messages - the sensor is disabled on the
+4. Decouple the subsystems from the websocket.
+5. The sensor card has only been driven with injected messages - the sensor is disabled on the
    bench board. Exercise it against the real TF-Luna.
 
-7. Read the main fuse value off the part and record it. It sits on the dimmer board, feeds the
+6. Read the main fuse value off the part and record it. It sits on the dimmer board, feeds the
    whole build, and was deliberately fitted small (an amp or two); the dimming is not used.
 
 ## Gotchas that will bite

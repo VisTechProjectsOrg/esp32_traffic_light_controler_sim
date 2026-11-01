@@ -140,6 +140,45 @@ void handleGetConfig(AsyncWebServerRequest *request)
   request->send(200, "application/json", jsonResponse);
 }
 
+// A setting the handlers accept, with the same bounds as the settings form. The form
+// already enforces them; this stops a hand-made request saving a zero delay.
+struct FieldBound
+{
+  const char *key;
+  float lo, hi;
+};
+
+// The first field that is missing, not a number, or out of range, or nullptr if all pass.
+static const FieldBound *firstBadField(JsonDocument &doc, const FieldBound *bounds, size_t count)
+{
+  for (size_t i = 0; i < count; i++)
+  {
+    JsonVariant v = doc[bounds[i].key];
+    if (!v.is<float>() || v.as<float>() < bounds[i].lo || v.as<float>() > bounds[i].hi)
+      return &bounds[i];
+  }
+  return nullptr;
+}
+
+static void sendBadField(AsyncWebServerRequest *request, const FieldBound *bad)
+{
+  request->send(400, "application/json", "{\"error\": \"" + String(bad->key) + " must be " +
+                                             String(bad->lo, 2) + " to " + String(bad->hi, 2) + "\"}");
+}
+
+static const FieldBound lightBounds[] = {
+    {"delay_red", 1, 600},
+    {"delay_yellow", 1, 600},
+    {"delay_green", 1, 600},
+};
+
+static const FieldBound distanceBounds[] = {
+    {"distance_max", 0.25f, 18},
+    {"distance_warning", 0.25f, 18},
+    {"distance_danger", 0.25f, 18},
+    {"approach_min", 0.5f, 5},
+};
+
 void handleFormConfig(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total)
 {
   JsonDocument doc;
@@ -159,17 +198,40 @@ void handleFormConfig(AsyncWebServerRequest *request, uint8_t *data, size_t len,
   {
     Serial.println("Setting config values...");
 
+    // Check everything before changing anything, so a bad request saves nothing.
+    bool sensorOn = doc["distance_sensor_enabled"].as<bool>();
+    const FieldBound *bad = firstBadField(doc, lightBounds, sizeof(lightBounds) / sizeof(lightBounds[0]));
+    // With the sensor off the page sends the stored zones back untouched, so they are
+    // neither checked nor saved - an old bad value must not block saving the light times.
+    if (!bad && sensorOn)
+      bad = firstBadField(doc, distanceBounds, sizeof(distanceBounds) / sizeof(distanceBounds[0]));
+    if (bad)
+    {
+      sendBadField(request, bad);
+      return;
+    }
+    // Same cross-checks as the form: each zone sits inside the next, and a car first seen
+    // at the green zone has to be able to close the approach distance.
+    if (sensorOn && !(doc["distance_danger"].as<float>() < doc["distance_warning"].as<float>() &&
+                      doc["distance_warning"].as<float>() < doc["distance_max"].as<float>() &&
+                      doc["approach_min"].as<float>() < doc["distance_max"].as<float>()))
+    {
+      request->send(400, "application/json",
+                    "{\"error\": \"zones must be danger < warning < max, and approach_min < max\"}");
+      return;
+    }
+
     LED_delay_red = doc["delay_red"].as<unsigned long>() * 1000; // Convert seconds to milliseconds
     LED_delay_yellow = doc["delay_yellow"].as<unsigned long>() * 1000;
     LED_delay_green = doc["delay_green"].as<unsigned long>() * 1000;
-    distance_max = doc["distance_max"].as<float>();
-    distance_warning = doc["distance_warning"].as<float>();
-    distance_danger = doc["distance_danger"].as<float>();
-    // Absent from older pages, and a zero here would let anything that appears take
-    // over the lamps, so it is only accepted when sent and always kept in range.
-    if (!doc["approach_min"].isNull())
-      approach_min = constrain(doc["approach_min"].as<float>(), 0.5f, 5.0f);
-    distance_sensor_enabled = doc["distance_sensor_enabled"].as<bool>();
+    if (sensorOn)
+    {
+      distance_max = doc["distance_max"].as<float>();
+      distance_warning = doc["distance_warning"].as<float>();
+      distance_danger = doc["distance_danger"].as<float>();
+      approach_min = doc["approach_min"].as<float>();
+    }
+    distance_sensor_enabled = sensorOn;
 
     Serial.println("Action: " + action);
     Serial.println("delay_red: " + String(LED_delay_red));
@@ -468,16 +530,37 @@ void handlePedControl(AsyncWebServerRequest *request, uint8_t *data, size_t len,
   }
   else if (action == "set_config")
   {
+    static const FieldBound pedBounds[] = {
+        {"walk", 0, PED_MAX_WALK_S},
+        {"fdw", PED_MIN_FDW_S, PED_MAX_FDW_S},
+        {"dw", PED_MIN_DW_S, PED_MAX_DW_S},
+    };
+    static const FieldBound delayBound = {"delay", 0, PED_MAX_START_DELAY_S};
+    const FieldBound *bad = firstBadField(doc, pedBounds, sizeof(pedBounds) / sizeof(pedBounds[0]));
+    // Older clients do not send a wait; that keeps the stored one below.
+    if (!bad && !doc["delay"].isNull())
+      bad = firstBadField(doc, &delayBound, 1);
+    if (bad)
+    {
+      sendBadField(request, bad);
+      return;
+    }
+    String phase = doc["chain_phase"].as<String>();
+    if (phase != "green" && phase != "red")
+    {
+      request->send(400, "application/json", "{\"error\": \"chain_phase must be green or red\"}");
+      return;
+    }
+
     ped_walk_duration = doc["walk"].as<unsigned long>() * 1000;
     ped_fdw_duration = doc["fdw"].as<unsigned long>() * 1000;
     ped_dw_duration = doc["dw"].as<unsigned long>() * 1000;
     ped_chained = doc["chained"].as<bool>();
     ped_fit_lights = doc["fit"].as<bool>();
-    ped_chain_phase = doc["chain_phase"].as<String>() == "green" ? GREEN : RED;
+    ped_chain_phase = phase == "green" ? GREEN : RED;
     ped_walk_effective = ped_walk_duration;
-    // Older clients do not send a wait; keep what is stored rather than zeroing it.
     if (!doc["delay"].isNull())
-      ped_start_delay = min(doc["delay"].as<unsigned long>(), PED_MAX_START_DELAY_S) * 1000;
+      ped_start_delay = doc["delay"].as<unsigned long>() * 1000;
 
     preferences.putULong("ped_walk", ped_walk_duration);
     preferences.putULong("ped_delay", ped_start_delay);
