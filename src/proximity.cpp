@@ -398,7 +398,9 @@ bool proximityUpdate(unsigned long now)
       Serial.println("[PROX] target lost before approach confirmed");
       break;
     }
-    if (trackStartDistance - filteredFt >= approach_min)
+    // Only a real reading inside the boundary can confirm an approach. A dropout reads
+    // as -1, and "start minus -1" passed for a car that had closed the distance.
+    if (target && trackStartDistance - filteredFt >= approach_min)
     {
       state = PROX_GUIDING;
       parkReference = filteredFt;
@@ -421,6 +423,12 @@ bool proximityUpdate(unsigned long now)
       zone = ZONE_LOST;
       break;
     }
+
+    // With no target this pass - a dropout, or a reading past the max - hold the last
+    // zone until the timeout above decides, rather than judging a reading that does
+    // not count.
+    if (!target)
+      break;
 
     zone = classify(filteredFt);
 

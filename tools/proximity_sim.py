@@ -54,13 +54,14 @@ class Prox:
         elif st=='tracking':
             if not target and now-s.seen>TOUT:
                 s.state='empty'; s.log.append((now,'lost before approach confirmed'))
-            elif s.d0-s.filt>=APPR:
+            elif target and s.d0-s.filt>=APPR:
                 s.state='guiding'; s.pref=s.filt; s.psince=now; s.log.append((now,'GUIDING @%.1f ft'%s.filt))
                 if s.first_guide is None: s.first_guide = s.filt
             elif now-s.t0>TMAX:
                 s.state='empty'; s.bvalid=False; s.cand=-1; s.log.append((now,'static object -> relearn'))
         elif st=='guiding':
             if not target and now-s.seen>TOUT: s.state='empty'; s.log.append((now,'departed'))
+            elif not target: pass
             elif abs(s.filt-s.pref)>PSTAB: s.pref=s.filt; s.psince=now
             elif now-s.psince>=PDWELL: s.state='parked'; s.log.append((now,'PARKED @%.1f ft'%s.filt))
         elif st=='parked':
@@ -103,6 +104,11 @@ def door_opens(t):
     if t < 60: return None
     return 17.0 if t < 75 else None   # someone stands at 17ft in the doorway
 results.append(run("door opens, someone in doorway", door_opens, 90, False))
+# Seen on the bench: something appears, then the reading drops out or jumps past the max.
+results.append(run("target appears, then reading lost",
+                   lambda t: 18.0 if t < 30 else (14.0 if t < 31 else None), 45, False))
+results.append(run("target appears, then jumps past max",
+                   lambda t: 18.0 if t < 30 else (14.0 if t < 31 else 17.5), 45, False))
 print("\n%d/%d scenarios behave as intended" % (sum(results), len(results)))
 
 results.append(run("person walks in from far end",

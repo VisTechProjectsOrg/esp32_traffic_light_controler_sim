@@ -130,6 +130,11 @@ void handleGetConfig(AsyncWebServerRequest *request)
                         ",\"lamp_test\":" + String(lamp_test_enabled ? "true" : "false") +
                         ",\"distance_sensor_enabled\":" + String(distance_sensor_enabled ? "true" : "false") +
                         ",\"distance_sensor_connected\":" + String(proximitySensorConnected() ? "true" : "false") +
+#ifdef DISTANCE_SENSOR_ENABLED
+                        ",\"distance_sensor_built\":true" +
+#else
+                        ",\"distance_sensor_built\":false" +
+#endif
                         ",\"version_firmware\":\"" + String(VERSION_FIRMWARE) + "\"" +
                         ",\"version_spiffs\":\"" + getSpiffsVersion() + "\"}";
 

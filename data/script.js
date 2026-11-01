@@ -399,13 +399,15 @@ function toggleDistanceSensorInputs() {
     // Disabled inputs are skipped by validation, which a hidden invalid field would block.
     DISTANCE_IDS.forEach((id) => { $(id).disabled = !on; });
 
-    // Older firmware does not report presence; treat that as connected.
-    const connected = !cfg || cfg.distance_sensor_connected !== false;
+    // Older firmware reports neither; treat that as built in and connected.
+    const built = !cfg || cfg.distance_sensor_built !== false;
+    const connected = built && (!cfg || cfg.distance_sensor_connected !== false);
     // Switching it off is always allowed. Switching it on with nothing attached is not.
     sw.disabled = !connected && !on;
     const hint = $('sensorHint');
-    hint.textContent = connected ? '' : on
-        ? 'No sensor detected - check the wiring. It picks up again when the sensor answers.'
+    hint.textContent = connected ? ''
+        : !built ? 'Not available in this firmware.'
+        : on ? 'No sensor detected - check the wiring. It picks up again when the sensor answers.'
         : 'No sensor detected - check the wiring.';
     show(hint, !connected);
 }
