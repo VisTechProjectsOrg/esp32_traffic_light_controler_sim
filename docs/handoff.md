@@ -180,7 +180,7 @@ fix; history scrubbing does not help once public.
    Pick pins with a pull-up available - 34-39 have none, and a floating RX would look like a sensor.
 4. **Validate `/set_config` and `/ped_control` in the firmware.** The UI bounds every field, but
    the handlers store whatever arrives, so a hand-made request can still save a zero delay.
-5. Decouple the subsystems from the websocket; drop the `cycleLights()` call out of `handleRoot()`.
+5. Decouple the subsystems from the websocket.
 6. The sensor card has only been driven with injected messages - the sensor is disabled on the
    bench board. Exercise it against the real TF-Luna.
 

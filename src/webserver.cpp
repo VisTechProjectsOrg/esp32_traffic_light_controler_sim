@@ -83,7 +83,6 @@ void handleRoot(AsyncWebServerRequest *request)
 
   if (spiffsPageExists("/index.html"))
   {
-    cycleLights(); // TODO: leftover - serving a page should not advance the cycle
     // Never cache the shell: it carries the versioned asset URLs.
     AsyncWebServerResponse *res = spiffsPage(request, "/index.html");
     res->addHeader("Cache-Control", "no-cache");

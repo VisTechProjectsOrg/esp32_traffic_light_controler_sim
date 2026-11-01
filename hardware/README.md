@@ -265,9 +265,8 @@ output name or its position number to toggle one relay. Header labels are easy t
 - [x] Fix `handleToggleLightMode()` active-low bug - it wrote `LOW` to the three light pins to "turn
       off", which on an active-low board turned all three heads on. Now calls `set_traffic_light(0,0,0)`.
 - [x] Ped outputs on GPIO 32 / 33 with the WALK -> FDW -> DW state machine and mutual exclusion.
-- [ ] Add the ped controls (WALK length, FDW length, chained on/off, chain phase, and the
-      proximity-on-ped-head toggle) to the web settings menu. Settable over `/ped_control` today but
-      no UI yet.
+- [x] Ped controls (WALK length, FDW length, chained on/off, chain phase, and the
+      proximity-on-ped-head toggle) are in the web settings menu.
 - [x] Bench test with the second relay board - all seven channels confirmed on mains, 2026-10-09.
 - [x] Main fuse: the incoming hot runs through the fuse on the dimmer board, which feeds the
       whole build. Deliberately small, an amp or two - exact value still to be read off the part.
@@ -277,12 +276,11 @@ output name or its position number to toggle one relay. Header labels are easy t
 - [ ] Decouple the subsystems from the websocket: `signals.cpp`, `ped.cpp`, `traffic.cpp` and
       `proximity.cpp` each reach for `ws` directly and hand-build JSON, so the relay layer depends on
       the web stack and the message shapes are scattered across four files. Move them behind a notify
-      API that only `webserver.cpp` implements. Also drop the `cycleLights()` call from `handleRoot()`
-      - serving the index page should not advance the light cycle.
+      API that only `webserver.cpp` implements.
 - [x] Boot splash now waits on the artwork as well as the config and state.
-- [ ] Lighter frontend: `data/img/` is 752 KB, 568 KB of it the traffic-light PNGs. Drawing the
-      vehicle head as inline SVG the way the ped head now is would remove most of that and make a
-      cold load over WiFi far quicker. Cat mode still needs its own images.
+- [x] Lighter frontend: the vehicle head is inline SVG and the traffic-light PNGs are gone; cat
+      mode loads its WebP artwork only when it is on. See `docs/frontend-rewrite.md`.
+- [x] `handleRoot()` no longer calls `cycleLights()` - serving the page does not touch the cycle.
 - [ ] Green glare: try neutral density film behind the lens. Firmware burst-fire dimming was
       considered and dropped - see *Dimming the green*.
 - [x] `src/config.h` untracked, `config.example.h` added.
