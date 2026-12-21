@@ -95,17 +95,16 @@ void setup()
   ped_chain_phase = (LightState)preferences.getInt("ped_chain_ph", RED);
 #endif
 
-
-  setupWebServer();
-
 #ifdef PED_SIGNAL_ENABLED
   setPedState(PED_DONT_WALK);
 #endif
 
+  setupWebServer();
+
   Serial.println("IDENTITY " + identityJson());
 }
 
-void loop()
+static void runPass()
 {
   pollSerialConsole();
 
@@ -149,4 +148,13 @@ void loop()
   updatePedSignal(now);
 #endif
 
+}
+
+void loop()
+{
+  {
+    StateLock lock;
+    runPass();
+  }
+  delay(1); // without a gap loop() retakes the lock before a waiting web handler gets it
 }

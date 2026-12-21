@@ -34,6 +34,10 @@ static AsyncWebSocket ws("/ws");
 
 void cleanupWebClients()
 {
+  static unsigned long last = 0;
+  if (millis() - last < 1000)
+    return;
+  last = millis();
   ws.cleanupClients();
 }
 
@@ -669,6 +673,36 @@ void listSPIFFSFiles()
   }
 }
 
+// Wrappers for the handlers that change state or drive outputs, see StateLock.
+static bool lockedOrBusy(const StateLock &lock, AsyncWebServerRequest *request)
+{
+  if (lock.held())
+    return true;
+  Serial.println("Busy, refused " + request->url());
+  request->send(503, "application/json", "{\"error\": \"The board is busy, try again\"}");
+  return false;
+}
+
+static ArRequestHandlerFunction locked(ArRequestHandlerFunction handler)
+{
+  return [handler](AsyncWebServerRequest *request)
+  {
+    StateLock lock(pdMS_TO_TICKS(1000));
+    if (lockedOrBusy(lock, request))
+      handler(request);
+  };
+}
+
+static ArBodyHandlerFunction lockedBody(ArBodyHandlerFunction handler)
+{
+  return [handler](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total)
+  {
+    StateLock lock(pdMS_TO_TICKS(1000));
+    if (lockedOrBusy(lock, request))
+      handler(request, data, len, index, total);
+  };
+}
+
 void setupWebServer()
 {
   server.on("/", HTTP_GET, handleRoot);
@@ -676,18 +710,18 @@ void setupWebServer()
   server.on("/reset_ota_state", HTTP_POST, handleFirmwareUpdateStateReset);
   server.on("/get_current_state", HTTP_GET, handleGetCurrentState);
 #ifdef PED_SIGNAL_ENABLED
-  server.on("/test_mode", HTTP_POST, [](AsyncWebServerRequest *request) {}, NULL, handleTestMode);
-  server.on("/set_output", HTTP_POST, [](AsyncWebServerRequest *request) {}, NULL, handleSetOutput);
-  server.on("/ped_control", HTTP_POST, [](AsyncWebServerRequest *request) {}, NULL, handlePedControl);
+  server.on("/test_mode", HTTP_POST, [](AsyncWebServerRequest *request) {}, NULL, lockedBody(handleTestMode));
+  server.on("/set_output", HTTP_POST, [](AsyncWebServerRequest *request) {}, NULL, lockedBody(handleSetOutput));
+  server.on("/ped_control", HTTP_POST, [](AsyncWebServerRequest *request) {}, NULL, lockedBody(handlePedControl));
 #endif
-  server.on("/proximity_control", HTTP_POST, [](AsyncWebServerRequest *request) {}, NULL, handleProximityControl);
+  server.on("/proximity_control", HTTP_POST, [](AsyncWebServerRequest *request) {}, NULL, lockedBody(handleProximityControl));
   server.on("/get_config", HTTP_GET, handleGetConfig);
   server.on("/identify", HTTP_GET, [](AsyncWebServerRequest *request)
             { request->send(200, "application/json", identityJson()); });
-  server.on("/set_config", HTTP_POST, [](AsyncWebServerRequest *request) {}, NULL, handleFormConfig);
-  server.on("/blink_mode", HTTP_GET, handlelightMode);
-  server.on("/toggle_light_mode", HTTP_GET, handleToggleLightMode);
-  server.on("/toggle_theme_mode", HTTP_GET, handleToggleThemeMode);
+  server.on("/set_config", HTTP_POST, [](AsyncWebServerRequest *request) {}, NULL, lockedBody(handleFormConfig));
+  server.on("/blink_mode", HTTP_GET, locked(handlelightMode));
+  server.on("/toggle_light_mode", HTTP_GET, locked(handleToggleLightMode));
+  server.on("/toggle_theme_mode", HTTP_GET, locked(handleToggleThemeMode));
 
   // Assets are cached hard - they are most of the 800K and re-fetching them over
   // WiFi is what actually makes a reload slow. That is only safe because

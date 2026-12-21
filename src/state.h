@@ -3,6 +3,8 @@
 #include <Arduino.h>
 #include <config.h>
 #include <Preferences.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
 
 // Shared state for the controller. The subsystems (traffic, ped, proximity, web)
 // read and write these; each owns the ones documented as its own.
@@ -27,6 +29,22 @@ enum PedState
 };
 
 extern Preferences preferences;
+
+// Web handlers run on another task than loop(). Whoever changes this state or drives the
+// outputs holds the lock while doing it. Handlers must pass a timeout and give up: loop()
+// can be waiting on the network stack while holding it, and that may need their task.
+class StateLock
+{
+public:
+  explicit StateLock(TickType_t wait = portMAX_DELAY);
+  ~StateLock();
+  StateLock(const StateLock &) = delete;
+  StateLock &operator=(const StateLock &) = delete;
+  bool held() const { return taken; }
+
+private:
+  bool taken;
+};
 
 // --- traffic (owned by traffic.cpp) ---
 extern LightState currentLightState;

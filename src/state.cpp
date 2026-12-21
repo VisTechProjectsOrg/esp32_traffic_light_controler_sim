@@ -3,6 +3,16 @@
 
 Preferences preferences;
 
+static SemaphoreHandle_t stateMutex = xSemaphoreCreateMutex();
+
+StateLock::StateLock(TickType_t wait) : taken(xSemaphoreTake(stateMutex, wait) == pdTRUE) {}
+
+StateLock::~StateLock()
+{
+  if (taken)
+    xSemaphoreGive(stateMutex);
+}
+
 LightState currentLightState = OFF;
 LightState previousLightState = OFF;
 unsigned long previousMillis = 0;
