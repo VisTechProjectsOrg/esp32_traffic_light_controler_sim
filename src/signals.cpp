@@ -67,8 +67,34 @@ void runLampTest()
 #endif
 }
 
+static bool litRed = false, litYellow = false, litGreen = false;
+
+const char *lampStateName()
+{
+  if (litRed && litYellow && litGreen)
+    return "all_on";
+  if (litRed)
+    return "red";
+  if (litYellow)
+    return "yellow";
+  if (litGreen)
+    return "green";
+  return "all_off";
+}
+
 void set_traffic_light(boolean LED_red_state, boolean LED_yellow_state, boolean LED_green_state)
 {
+  // Test mode is part of the comparison because it changes the onboard LED's dark colour.
+  static bool written = false, writtenTestMode = false;
+  if (written && writtenTestMode == testMode && LED_red_state == litRed &&
+      LED_yellow_state == litYellow && LED_green_state == litGreen)
+    return;
+  written = true;
+  writtenTestMode = testMode;
+  litRed = LED_red_state;
+  litYellow = LED_yellow_state;
+  litGreen = LED_green_state;
+
   // output and invert the logic here for relays
   digitalWrite(LED_red_pin, !LED_red_state);
   digitalWrite(LED_yellow_pin, !LED_yellow_state);
@@ -78,15 +104,7 @@ void set_traffic_light(boolean LED_red_state, boolean LED_yellow_state, boolean 
   setRgbLedColor(LED_red_state, LED_yellow_state, LED_green_state);
 #endif
 
-  String state = "all_off";
-  if (LED_red_state)
-    state = "red";
-  else if (LED_yellow_state)
-    state = "yellow";
-  else if (LED_green_state)
-    state = "green";
-
-  notifyLightState(state);
+  notifyLightState(lampStateName());
 }
 
 #ifdef PED_SIGNAL_ENABLED

@@ -18,27 +18,9 @@ void setTrafficOutputOwner(bool proximityOwnsLamps)
   outputSuppressed = proximityOwnsLamps;
 }
 
-void randomBlink()
+void requestLampRepaint()
 {
-  // Randomly select a pin to blink
-  int randomColor = random(3); // Generates a random number from 0 to 2 (3 colors)
-
-  if (randomColor == 0)
-  {
-    blinkPin = LED_red_pin; // Red
-  }
-  else if (randomColor == 1)
-  {
-    blinkPin = LED_yellow_pin; // Yellow
-  }
-  else
-  {
-    blinkPin = LED_green_pin; // Green
-  }
-
-  blinkAllColors = false;     // Disable blinking all colors, since we're doing a single color
-  blinkState = false;         // Reset blink state
-  lastBlinkMillis = millis(); // Reset blink timer
+  repaintPending = true;
 }
 
 void cycleLights()
@@ -53,84 +35,23 @@ void cycleLights()
     {
       lastBlinkMillis = currentMillis;
       blinkState = !blinkState;
-      if (blinkAllColors)
+      if (randomBlinkMode && !blinkAllColors)
       {
-        if (!outputSuppressed)
-        {
-          digitalWrite(LED_red_pin, !blinkState); // Invert all the output state
-          digitalWrite(LED_yellow_pin, !blinkState);
-          digitalWrite(LED_green_pin, !blinkState);
-        }
-#ifdef RGB_LED_ENABLED
-        setRgbLedColor(blinkState, blinkState, blinkState);
-#endif
-      }
-      else
-      {
-        if (randomBlinkMode)
-        {
-          int randomColor = random(3);
-
-          if (randomColor == 0)
-          {
-            blinkPin = LED_red_pin;
-          }
-          else if (randomColor == 1)
-          {
-            blinkPin = LED_yellow_pin;
-          }
-          else
-          {
-            blinkPin = LED_green_pin;
-          }
-
-          blinkAllColors = false;
-          blinkState = true;
-
-          digitalWrite(blinkPin, !blinkState);
-#ifdef RGB_LED_ENABLED
-          setRgbLedColor(blinkPin == LED_red_pin, blinkPin == LED_yellow_pin, blinkPin == LED_green_pin);
-#endif
-        }
-        else
-        {
-          digitalWrite(blinkPin, !blinkState);
-#ifdef RGB_LED_ENABLED
-          if (blinkState)
-            setRgbLedColor(blinkPin == LED_red_pin, blinkPin == LED_yellow_pin, blinkPin == LED_green_pin);
-          else
-            setRgbLedColor(false, false, false);
-#endif
-        }
+        const int pins[] = {LED_red_pin, LED_yellow_pin, LED_green_pin};
+        blinkPin = pins[random(3)];
+        blinkState = true; // always one lamp lit, a different one each time
       }
 
-      // Update the traffic light image on the webpage
-      String state = "all_off";
-      if (blinkState)
-      {
-        if (blinkAllColors)
-          state = "all_on";
-        else if (blinkPin == LED_red_pin)
-          state = "red";
-        else if (blinkPin == LED_yellow_pin)
-          state = "yellow";
-        else if (blinkPin == LED_green_pin)
-          state = "green";
-      }
-
-      notifyLightState(state);
+      if (!outputSuppressed)
+        set_traffic_light(blinkState && (blinkAllColors || blinkPin == LED_red_pin),
+                          blinkState && (blinkAllColors || blinkPin == LED_yellow_pin),
+                          blinkState && (blinkAllColors || blinkPin == LED_green_pin));
     }
     return;
   }
 
   if (currentMillis - previousMillis >= currentDelay) // only change the light stated after a timmed delay
   {
-
-    // Serial.print("Switching to ");
-    // Serial.print(currentLightState);
-    // Serial.print(" with delay: ");
-    // Serial.println(currentDelay);
-
     previousMillis = currentMillis;
     previousLightState = currentLightState; // Update previous state immediately
 
@@ -155,16 +76,12 @@ void cycleLights()
     }
   }
 
-  if (currentLightState != previousLightState || repaintPending)
+  bool phaseChanged = currentLightState != previousLightState;
+  previousLightState = currentLightState;
+
+  if ((phaseChanged || repaintPending) && !outputSuppressed)
   {
     repaintPending = false;
-    if (outputSuppressed)
-    {
-      // Track the phase but leave the lamps to whoever owns them.
-      previousLightState = currentLightState;
-      return;
-    }
-
     switch (currentLightState)
     {
     case RED:
@@ -177,35 +94,36 @@ void cycleLights()
       set_traffic_light(0, 1, 0);
       break;
     case OFF:
-      set_traffic_light(1, 1, 1);
+      set_traffic_light(0, 0, 0);
       break;
     }
-    previousLightState = currentLightState;
+  }
 
 #ifdef PED_SIGNAL_ENABLED
-    if (ped_chained)
+  // Only a real phase change starts or ends a crossing, whoever has the vehicle lamps. A
+  // repaint part way through a phase must not: the new movement would be cut short.
+  if (phaseChanged && ped_chained)
+  {
+    if (currentLightState == ped_chain_phase)
     {
-      if (currentLightState == ped_chain_phase)
+      // A pedestrian cannot be hurried across. Real controllers let the clearance
+      // interval set a floor under the concurrent vehicle phase, so the configured
+      // delay is a minimum here rather than an absolute - otherwise a snappy cycle
+      // means the ped phase never gets served at all. The steady hand is not part of
+      // the floor: it runs under the next phase. In fit mode the light timings win
+      // instead, and startPedPhase skips a movement that does not fit.
+      unsigned long needed = ped_start_delay + ped_walk_duration + ped_fdw_duration;
+      if (!ped_fit_lights && currentDelay < needed)
       {
-        // A pedestrian cannot be hurried across. Real controllers let the clearance
-        // interval set a floor under the concurrent vehicle phase, so the configured
-        // delay is a minimum here rather than an absolute - otherwise a snappy cycle
-        // means the ped phase never gets served at all. The steady hand is not part of
-        // the floor: it runs under the next phase. In fit mode the light timings win
-        // instead, and startPedPhase skips a movement that does not fit.
-        unsigned long needed = ped_start_delay + ped_walk_duration + ped_fdw_duration;
-        if (!ped_fit_lights && currentDelay < needed)
-        {
-          Serial.println("Vehicle phase held to " + String(needed) +
-                         "ms for the pedestrian movement (configured " +
-                         String(currentDelay) + "ms)");
-          currentDelay = needed;
-        }
-        startPedPhase(currentDelay);
+        Serial.println("Vehicle phase held to " + String(needed) +
+                       "ms for the pedestrian movement (configured " +
+                       String(currentDelay) + "ms)");
+        currentDelay = needed;
       }
-      else if (currentPedState != PED_DONT_WALK)
-        setPedState(PED_DONT_WALK);
+      startPedPhase(currentDelay);
     }
-#endif
+    else if (currentPedState != PED_DONT_WALK)
+      setPedState(PED_DONT_WALK);
   }
+#endif
 }

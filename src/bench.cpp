@@ -75,6 +75,7 @@ void setTestMode(bool enabled)
   {
     previousLightState = OFF;
     currentLightState = OFF;
+    currentDelay = 0; // start the cycle now, not when the frozen phase would have ended
 #ifdef PED_SIGNAL_ENABLED
     setPedState(PED_DONT_WALK);
 #endif
@@ -204,7 +205,7 @@ static void setPedTime(String arg)
     }
     *t.value = seconds * 1000UL;
     preferences.putULong(t.pref, *t.value);
-    if (which == "walk")
+    if (which == "walk" && !ped_chained) // chained, the running WALK is fitted to its light
       ped_walk_effective = ped_walk_duration;
     Serial.println("Ped times: walk=" + String(ped_walk_duration / 1000) + "s fdw=" +
                    String(ped_fdw_duration / 1000) + "s dw=" + String(ped_dw_duration / 1000) +

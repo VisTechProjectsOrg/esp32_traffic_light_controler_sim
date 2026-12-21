@@ -142,7 +142,10 @@ void updatePedSignal(unsigned long currentMillis)
         startPedMovement();
     }
     else if (!ped_chained && elapsed >= ped_dw_duration)
+    {
+      ped_walk_effective = ped_walk_duration;
       startPedMovement();
+    }
     break;
 
   default:

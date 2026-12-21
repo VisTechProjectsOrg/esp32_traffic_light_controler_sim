@@ -13,7 +13,12 @@ void setupSignalPins();
 // Blocks for a couple of seconds, so call it from setup() only.
 void runLampTest();
 
+// Writes the lamps and tells the pages, but only when something changed, so it is safe to
+// call on every pass.
 void set_traffic_light(boolean LED_red_state, boolean LED_yellow_state, boolean LED_green_state);
+
+// What the vehicle lamps show right now: "red", "yellow", "green", "all_on" or "all_off".
+const char *lampStateName();
 
 #ifdef RGB_LED_ENABLED
 void setRgbLedColor(bool red, bool yellow, bool green);

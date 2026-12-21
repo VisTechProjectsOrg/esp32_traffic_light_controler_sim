@@ -344,13 +344,7 @@ void handleGetCurrentState(AsyncWebServerRequest *request)
   String mode = lightMode ? "blink_mode" : "cycle_mode";
   String theme = themeMode ? "cat_mode" : "normal_mode";
 
-  String state = "all_off";
-  if (currentLightState == RED)
-    state = "red";
-  else if (currentLightState == YELLOW)
-    state = "yellow";
-  else if (currentLightState == GREEN)
-    state = "green";
+  String state = lampStateName();
 
   if (themeMode)
   {
@@ -449,7 +443,7 @@ void handleToggleLightMode(AsyncWebServerRequest *request)
 
   if (!lightMode)
   {
-    set_traffic_light(0, 0, 0); // relays are active low, write through the helper
+    requestLampRepaint();
     blinkPin = -1;
   }
   else
@@ -595,7 +589,9 @@ void handlePedControl(AsyncWebServerRequest *request, uint8_t *data, size_t len,
     ped_chained = doc["chained"].as<bool>();
     ped_fit_lights = doc["fit"].as<bool>();
     ped_chain_phase = phase == "green" ? GREEN : RED;
-    ped_walk_effective = ped_walk_duration;
+    // Chained, the running WALK was fitted to its light; stretching it would cut the FDW.
+    if (!ped_chained)
+      ped_walk_effective = ped_walk_duration;
     if (!doc["delay"].isNull())
       ped_start_delay = doc["delay"].as<unsigned long>() * 1000;
 
@@ -712,12 +708,7 @@ void setupWebServer()
                 Serial.println("WebSocket client connected");
                 otaPageActive = false;
                 
-                // Send the current state to the client
-                String state = "all_off";
-                if (currentLightState == RED) state = "red";
-                else if (currentLightState == YELLOW) state = "yellow";
-                else if (currentLightState == GREEN) state = "green";
-
+                // Send the current modes to the client
                 String mode = lightMode ? "blink_mode" : "cycle_mode";
                 String jsonResponse = "{\"light_mode\":\"" + mode + "\"}";
                 client->text(jsonResponse);
