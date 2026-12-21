@@ -251,7 +251,11 @@ void handleFormConfig(AsyncWebServerRequest *request, uint8_t *data, size_t len,
     Serial.println("Setting config values...");
 
     // Check everything before changing anything, so a bad request saves nothing.
+#ifdef DISTANCE_SENSOR_ENABLED
     bool sensorOn = doc["distance_sensor_enabled"].as<bool>();
+#else
+    bool sensorOn = false; // compiled out, there is nothing to switch on
+#endif
     const FieldBound *bad = firstBadField(doc, lightBounds, sizeof(lightBounds) / sizeof(lightBounds[0]));
     // With the sensor off the page sends the stored zones back untouched, so they are
     // neither checked nor saved - an old bad value must not block saving the light times.

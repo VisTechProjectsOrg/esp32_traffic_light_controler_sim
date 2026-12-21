@@ -127,6 +127,7 @@ void loop()
 
   if (testMode)
   {
+    proximityIdle();
     updateTestFlash(now); // the bench GUI or the serial console owns the outputs
     return;
   }
@@ -136,7 +137,9 @@ void loop()
   // proximity decides is who writes the vehicle lamps right now. When it hands them
   // back the cycle repaints at whatever phase it has reached in the meantime.
   bool proximityOwnsLamps = false;
-  if (!otaPageActive)
+  if (otaPagePausesProximity())
+    proximityIdle();
+  else
     proximityOwnsLamps = proximityUpdate(now);
 
   setTrafficOutputOwner(proximityOwnsLamps);

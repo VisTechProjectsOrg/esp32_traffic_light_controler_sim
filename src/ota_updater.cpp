@@ -9,8 +9,16 @@
 
 // Define the shared globals with external linkage
 bool otaPageActive = false;
+static volatile unsigned long otaPageOpenedAt = 0;
+static const unsigned long OTA_PAGE_MAX_MS = 10UL * 60 * 1000;
 volatile bool shouldReboot = false;
 volatile unsigned long rebootTime = 0;
+
+bool otaPagePausesProximity()
+{
+  unsigned long openedAt = otaPageOpenedAt; // read first: millis() must not be the older one
+  return otaPageActive && millis() - openedAt < OTA_PAGE_MAX_MS;
+}
 
 // Internal state for the current upload
 static bool invalidFile = false;
@@ -156,6 +164,7 @@ void setupOTA(AsyncWebServer &server)
 void handleFirmwareUpdate(AsyncWebServerRequest *request)
 {
   Serial.println("[OTA] Serving firmware update page");
+  otaPageOpenedAt = millis();
   otaPageActive = true;
   if (spiffsPageExists("/index_firmware_update.html"))
   {

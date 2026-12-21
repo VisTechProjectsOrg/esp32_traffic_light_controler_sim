@@ -40,6 +40,9 @@ void setupProximity();
 // cycle keeps running either way - this only says who owns the output.
 bool proximityUpdate(unsigned long now);
 
+// Call instead while proximity is paused, so the sensor still counts as connected.
+void proximityIdle();
+
 ProximityZone proximityZone();
 ProximityState proximityState();
 const char *proximityZoneName(ProximityZone zone);

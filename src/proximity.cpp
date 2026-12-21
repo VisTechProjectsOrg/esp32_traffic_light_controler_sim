@@ -72,6 +72,7 @@ static unsigned long lastFlashToggle = 0;
 static int flashCycles = 0;
 static bool flashOn = false;
 static bool alertShown = false;
+static bool ignoredLogged = false; // one line per ignored target, not one per pass
 
 // --- helpers --------------------------------------------------------------
 
@@ -317,6 +318,13 @@ static bool sample(unsigned long now)
 
 // --- state machine --------------------------------------------------------
 
+void proximityIdle()
+{
+#ifdef DISTANCE_SENSOR_ENABLED
+  lidarPoll();
+#endif
+}
+
 // Returns true while proximity is driving the vehicle lamps. The traffic cycle is
 // never stopped - it keeps advancing in the background and simply has its output
 // suppressed, so releasing the lamps resumes at the phase the clock has reached
@@ -324,13 +332,10 @@ static bool sample(unsigned long now)
 // never touched at all; it runs its own cycle throughout.
 bool proximityUpdate(unsigned long now)
 {
-  reportConnection();
-
   if (!distance_sensor_enabled)
   {
-#ifdef DISTANCE_SENSOR_ENABLED
-    lidarPoll();
-#endif
+    proximityIdle();
+    reportConnection();
     if (state != PROX_DISABLED)
     {
       state = PROX_DISABLED;
@@ -348,6 +353,7 @@ bool proximityUpdate(unsigned long now)
   }
 
   sample(now);
+  reportConnection(); // after reading, or a pause looks like a lost sensor
 
   bool haveReading = filteredFt >= 0;
   bool target = targetPresent();
@@ -367,8 +373,10 @@ bool proximityUpdate(unsigned long now)
       if (filteredFt < entryBoundary() - ENTRY_MAX_GAP_FT)
       {
         // Materialised mid-range rather than entering from the far end.
-        Serial.printf("[PROX] ignoring target that appeared at %.2f ft (entry %.2f)\n",
-                      filteredFt, entryBoundary());
+        if (!ignoredLogged)
+          Serial.printf("[PROX] ignoring target that appeared at %.2f ft (entry %.2f)\n",
+                        filteredFt, entryBoundary());
+        ignoredLogged = true;
         break;
       }
       state = PROX_TRACKING;
@@ -377,6 +385,7 @@ bool proximityUpdate(unsigned long now)
       alertShown = false;
       Serial.printf("[PROX] tracking from %.2f ft\n", trackStartDistance);
     }
+    ignoredLogged = false;
     break;
 
   case PROX_TRACKING:
