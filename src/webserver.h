@@ -23,4 +23,4 @@ String identityJson();
 // to look for it and set Content-Encoding itself or the file appears to be missing.
 bool spiffsPageExists(const char *path);
 AsyncWebServerResponse *spiffsPage(AsyncWebServerRequest *request, const char *path);
-void listSPIFFSFiles();
+

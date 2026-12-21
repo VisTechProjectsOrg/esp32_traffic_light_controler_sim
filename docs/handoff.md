@@ -1,6 +1,7 @@
 # Handoff
 
-State as of 2026-10-09. Committed on `dev`.
+State as of 2026-12-20. Committed on `dev`. The Dec 20 stability pass compiles in every
+configuration but has not run on a board yet.
 
 ## Read this first
 
@@ -176,7 +177,7 @@ fix; history scrubbing does not help once public.
 
 1. **Phone test of AP mode** - the DHCP-hands-out-DNS half, above.
 2. ~~Rotate the WiFi password that is in git history.~~ Done 2026-12-20.
-3. **Give the TF-Luna new UART pins** in `LidarHelper.h` and turn `DISTANCE_SENSOR_ENABLED` back on.
+3. **Give the TF-Luna a new RX pin** (only one is needed now) in `LidarHelper.h` and turn `DISTANCE_SENSOR_ENABLED` back on.
    Pick pins with a pull-up available - 34-39 have none, and a floating RX would look like a sensor.
 4. The sensor card has only been driven with injected messages - the sensor is disabled on the
    bench board. Exercise it against the real TF-Luna.
@@ -186,13 +187,15 @@ fix; history scrubbing does not help once public.
 
 ## Gotchas that will bite
 
+- **Anything a web handler does to shared state or outputs goes through `StateLock`** (`state.h`).
+  Register the route with `locked()` or `lockedBody()`; never wait on the lock without a timeout.
+
 - **Explicit `beginResponse(SPIFFS, ...)` does not find a `.gz` sibling.** `serveStatic` does. The
   build stages only the compressed copy, so hand-served pages go through `spiffsPage()`. This already
   broke the root handler once.
-- **`notifyAllClientsDistance()` sends `sensor_temp`, not `temp`.** Already broken once.
+- **`notifyProximity()` sends `sensor_temp`, not `temp`.** Already broken once.
 - **FDW duration is the countdown's learned value.** Never truncate it. Skip the phase instead.
-- **The relay boards are active low** and the inversion lives only in `signals.cpp`, except
-  `traffic.cpp` blink mode, which still writes pins directly.
+- **The relay boards are active low** and the inversion lives only in `signals.cpp`.
 - **`loop()` takes `now` before `cycleLights()` runs.** Anything started inside it is stamped
   with a later `millis()`, so `now - start` wraps to a huge number. This ended a new ped
   interval the instant it began; `updatePedSignal()` takes its own reading now.

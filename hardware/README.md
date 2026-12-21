@@ -271,7 +271,7 @@ output name or its position number to toggle one relay. Header labels are easy t
 - [x] Main fuse: the incoming hot runs through the fuse on the dimmer board, which feeds the
       whole build. Deliberately small, an amp or two - exact value still to be read off the part.
       The dimming itself is not used.
-- [ ] Give the TF-Luna new UART pins. 25/26 in `LidarHelper.h` now carry relays, so the sensor is
+- [ ] Give the TF-Luna a new RX pin (it needs only one). 25 in `LidarHelper.h` now carries a relay, so the sensor is
       compiled out until it has somewhere to go.
 - [x] Subsystems no longer touch the websocket: they call the notify API in `src/notify.h`,
       which only `webserver.cpp` implements and where every message is built.

@@ -93,9 +93,6 @@ void setup()
   ped_chained = preferences.getBool("ped_chained", true);
   ped_fit_lights = preferences.getBool("ped_fit", false);
   ped_chain_phase = (LightState)preferences.getInt("ped_chain_ph", RED);
-#endif
-
-#ifdef PED_SIGNAL_ENABLED
   setPedState(PED_DONT_WALK);
 #endif
 
@@ -147,7 +144,6 @@ static void runPass()
 #ifdef PED_SIGNAL_ENABLED
   updatePedSignal(now);
 #endif
-
 }
 
 void loop()

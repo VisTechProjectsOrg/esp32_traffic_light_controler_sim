@@ -17,11 +17,10 @@
 #define LED_yellow_pin 27
 #define LED_green_pin 26
 
-static unsigned long blinkInterval = 1000;        // Traffic light blink mode interval in milliseconds
-const unsigned long dangerHoldTime = 1000; // How long you must stay in the danger zone before flashing (1s)
+const unsigned long blinkInterval = 1000;        // Traffic light blink mode interval in milliseconds
 
-// UART for TF-Luna. Off: its pins in LidarHelper.h (25/26) now carry the red and green
-// relays. Give the sensor two free pins there before turning this back on.
+// UART for TF-Luna. Off: its RX pin in LidarHelper.h (25) now carries the red relay.
+// Give the sensor a free pin there before turning this back on.
 // #define DISTANCE_SENSOR_ENABLED // programticly enable distance sensor
 
 // Onboard RGB LED (Freenove ESP32-WROOM)

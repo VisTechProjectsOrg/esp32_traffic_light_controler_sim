@@ -447,7 +447,6 @@ void handleToggleLightMode(AsyncWebServerRequest *request)
   Serial.println("Toggling handleToggleLightMode");
 
   lightMode = !lightMode;
-  preferences.putBool("lightMode", lightMode); // Save to flash
 
   if (!lightMode)
   {
@@ -471,7 +470,6 @@ void handleToggleLightMode(AsyncWebServerRequest *request)
 void handleToggleThemeMode(AsyncWebServerRequest *request)
 {
   themeMode = !themeMode;
-  preferences.putBool("themeMode", themeMode);
 
   Serial.println("Toggling handleToggleThemeMode: " + String(themeMode ? "cat mode" : "normal mode"));
 
@@ -658,21 +656,6 @@ void handleProximityControl(AsyncWebServerRequest *request, uint8_t *data, size_
   request->send(200, "application/json", body);
 }
 
-void listSPIFFSFiles()
-{
-  Serial.println("Listing SPIFFS files:");
-  File root = SPIFFS.open("/");
-  File file = root.openNextFile();
-  while (file)
-  {
-    Serial.print("FILE: ");
-    Serial.print(file.name());
-    Serial.print("\tSIZE: ");
-    Serial.println(file.size());
-    file = root.openNextFile();
-  }
-}
-
 // Wrappers for the handlers that change state or drive outputs, see StateLock.
 static bool lockedOrBusy(const StateLock &lock, AsyncWebServerRequest *request)
 {
@@ -723,13 +706,11 @@ void setupWebServer()
   server.on("/toggle_light_mode", HTTP_GET, locked(handleToggleLightMode));
   server.on("/toggle_theme_mode", HTTP_GET, locked(handleToggleThemeMode));
 
-  // Assets are cached hard - they are most of the 800K and re-fetching them over
-  // WiFi is what actually makes a reload slow. That is only safe because
+  // Assets are cached hard - re-fetching them over WiFi is what actually makes a reload slow. That is only safe because
   // tools/bump_spiffs_version.py stamps ?v=<version> onto every CSS and JS
   // reference, so a new SPIFFS build changes the URL. The HTML shell carrying
   // those URLs is sent no-cache (see handleRoot) so the change is picked up at once.
   server.serveStatic("/", SPIFFS, "/").setCacheControl("max-age=604800");
-  server.serveStatic("/images", SPIFFS, "/images").setCacheControl("max-age=604800");
   server.onNotFound([](AsyncWebServerRequest *request)
                     {
     if (request->header("Accept").indexOf("application/json") != -1) {

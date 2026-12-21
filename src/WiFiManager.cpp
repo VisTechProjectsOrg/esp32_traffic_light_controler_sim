@@ -10,10 +10,10 @@ static String          _mdnsName;
 
 // Called when station gets an IP
 static void onGotIP(arduino_event_id_t event, arduino_event_info_t info) {
-    Serial.printf("✅ STA connected, IP %s\n",
+    Serial.printf("STA connected, IP %s\n",
                   WiFi.localIP().toString().c_str());
     if (MDNS.begin(_mdnsName.c_str())) {
-        Serial.printf("🔍 mDNS started as %s.local\n",
+        Serial.printf("mDNS started as %s.local\n",
                       _mdnsName.c_str());
     }
     if (_serverPtr) {
@@ -23,13 +23,13 @@ static void onGotIP(arduino_event_id_t event, arduino_event_info_t info) {
 
 // Called when station disconnects
 static void onLostIP(arduino_event_id_t event, arduino_event_info_t info) {
-    Serial.println("⚠️ STA lost—reconnecting");
+    Serial.println("STA lost, reconnecting");
     WiFi.reconnect();
 }
 
 // Called when AP starts
 static void onAPStart(arduino_event_id_t event, arduino_event_info_t info) {
-    Serial.printf("✅ AP started, IP %s\n",
+    Serial.printf("AP started, IP %s\n",
                   WiFi.softAPIP().toString().c_str());
     if (_serverPtr) {
         _serverPtr->begin();
