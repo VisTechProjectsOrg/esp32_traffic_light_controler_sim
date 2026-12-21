@@ -9,13 +9,35 @@
 
 // Define the shared globals with external linkage
 bool otaPageActive = false;
-bool shouldReboot = false;
-unsigned long rebootTime = 0;
+volatile bool shouldReboot = false;
+volatile unsigned long rebootTime = 0;
 
 // Internal state for the current upload
 static bool invalidFile = false;
 static bool otaError = false;
 static String uploadedFilename;
+
+// The request whose upload is being written. An update left open blocks every later
+// one until a reboot, so it is dropped when a write fails or the client goes away.
+static AsyncWebServerRequest *uploader = nullptr;
+
+static void dropUpdate()
+{
+  uploader = nullptr;
+  Update.abort();
+}
+
+static void claimUpdate(AsyncWebServerRequest *request)
+{
+  uploader = request;
+  request->onDisconnect([request]()
+                        {
+    if (uploader == request)
+    {
+      Serial.println("[OTA] Upload interrupted");
+      dropUpdate();
+    } });
+}
 
 /**
  * Install the OTA endpoint at POST /update
@@ -56,8 +78,8 @@ void setupOTA(AsyncWebServer &server)
       else {
         Serial.printf("[OTA] Success: '%s' updated, scheduling reboot in 3s\n", uploadedFilename.c_str());
         request->send(200, "text/plain", "OK");
+        rebootTime = millis() + 3000; // before the flag, which the loop is watching
         shouldReboot = true;
-        rebootTime   = millis() + 3000;
       }
 
       // reset for next POST
@@ -98,6 +120,7 @@ void setupOTA(AsyncWebServer &server)
           Serial.printf("[OTA] Error: filename '%s' not recognized\n", filename.c_str());
           return;
         }
+        claimUpdate(req);
       }
 
       // write data if still valid
@@ -107,6 +130,7 @@ void setupOTA(AsyncWebServer &server)
         if (written != len) {
           otaError = true;
           Serial.printf("[OTA] Error: wrote %u of %u bytes\n", (unsigned)written, (unsigned)len);
+          dropUpdate();
         }
       }
 
@@ -114,11 +138,13 @@ void setupOTA(AsyncWebServer &server)
       if (final) {
         Serial.println("[OTA] Finalizing update...");
         if (!invalidFile && !otaError) {
+          uploader = nullptr;
           if (Update.end(true)) {
             Serial.println("[OTA] Update.end(true) succeeded");
           } else {
             otaError = true;
             Serial.println("[OTA] Error: Update.end(true) failed");
+            dropUpdate();
           }
         }
       } });
@@ -139,17 +165,5 @@ void handleFirmwareUpdate(AsyncWebServerRequest *request)
   {
     Serial.println("[OTA] Error: OTA page not found");
     request->send(spiffsPage(request, "/index_page_not_found.html"));
-  }
-}
-
-/**
- * Call in loop() to perform the deferred reboot when scheduled
- */
-void handleReboot()
-{
-  if (shouldReboot && millis() >= rebootTime)
-  {
-    Serial.println("[OTA] Rebooting now...");
-    ESP.restart();
   }
 }

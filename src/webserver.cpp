@@ -235,7 +235,7 @@ void handleFormConfig(AsyncWebServerRequest *request, uint8_t *data, size_t len,
 {
   JsonDocument doc;
 
-  DeserializationError error = deserializeJson(doc, (const char *)data);
+  DeserializationError error = deserializeJson(doc, (const char *)data, len);
 
   if (error)
   {
@@ -493,7 +493,7 @@ void handleFirmwareUpdateStateReset(AsyncWebServerRequest *request)
 void handleTestMode(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total)
 {
   JsonDocument doc;
-  if (deserializeJson(doc, (const char *)data))
+  if (deserializeJson(doc, (const char *)data, len))
   {
     request->send(400, "application/json", "{\"error\": \"Invalid JSON\"}");
     return;
@@ -507,7 +507,7 @@ void handleTestMode(AsyncWebServerRequest *request, uint8_t *data, size_t len, s
 void handleSetOutput(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total)
 {
   JsonDocument doc;
-  if (deserializeJson(doc, (const char *)data))
+  if (deserializeJson(doc, (const char *)data, len))
   {
     request->send(400, "application/json", "{\"error\": \"Invalid JSON\"}");
     return;
@@ -540,7 +540,7 @@ void handleSetOutput(AsyncWebServerRequest *request, uint8_t *data, size_t len, 
 void handlePedControl(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total)
 {
   JsonDocument doc;
-  if (deserializeJson(doc, (const char *)data))
+  if (deserializeJson(doc, (const char *)data, len))
   {
     request->send(400, "application/json", "{\"error\": \"Invalid JSON\"}");
     return;
@@ -633,7 +633,7 @@ void handlePedControl(AsyncWebServerRequest *request, uint8_t *data, size_t len,
 void handleProximityControl(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total)
 {
   JsonDocument doc;
-  if (deserializeJson(doc, (const char *)data))
+  if (deserializeJson(doc, (const char *)data, len))
   {
     request->send(400, "application/json", "{\"error\": \"Invalid JSON\"}");
     return;

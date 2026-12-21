@@ -55,44 +55,13 @@ void setup()
 
   if (!SPIFFS.begin(false))
   {
+    // Carry on: the lights need no files, and /update is the way to put them back.
     Serial.println("Failed to mount file system");
-    return;
   }
 
   preferences.begin("traffic-light", false);
 
-  // Set defaults for timing delays
-  if (!preferences.isKey("delay_red"))
-    preferences.putULong("delay_red", 5000);
-  if (!preferences.isKey("delay_yellow"))
-    preferences.putULong("delay_yellow", 3000);
-  if (!preferences.isKey("delay_green"))
-    preferences.putULong("delay_green", 6000);
-
-  // Set defaults for distance zones (stored as float)
-  if (!preferences.isKey("dist_max"))
-    preferences.putFloat("dist_max", 15.0);
-  if (!preferences.isKey("dist_warn"))
-    preferences.putFloat("dist_warn", 5.0);
-  if (!preferences.isKey("dist_dang"))
-    preferences.putFloat("dist_dang", 2.0);
-
-#ifdef PED_SIGNAL_ENABLED
-  if (!preferences.isKey("ped_walk"))
-    preferences.putULong("ped_walk", 7000);
-  if (!preferences.isKey("ped_fdw"))
-    preferences.putULong("ped_fdw", 15000);
-  if (!preferences.isKey("ped_dw"))
-    preferences.putULong("ped_dw", 3000);
-  if (!preferences.isKey("ped_chained"))
-    preferences.putBool("ped_chained", true);
-  if (!preferences.isKey("ped_fit"))
-    preferences.putBool("ped_fit", false);
-  if (!preferences.isKey("ped_chain_ph"))
-    preferences.putInt("ped_chain_ph", RED);
-#endif
-
-  // Load timing delays
+  // Load timing delays, or the defaults on a board that has none saved
   LED_delay_red = preferences.getULong("delay_red", 5000);
   LED_delay_yellow = preferences.getULong("delay_yellow", 3000);
   LED_delay_green = preferences.getULong("delay_green", 6000);
@@ -138,11 +107,23 @@ void setup()
 
 void loop()
 {
-  unsigned long now = millis();
-
   pollSerialConsole();
 
+  // Taken after the console, which stamps its flash timer with its own millis().
+  unsigned long now = millis();
+
   cleanupWebClients();
+
+#ifdef AP_SSID
+  WifiManager::captivePortalLoop(); // no-op unless the captive DNS actually started
+#endif
+
+  // Before the test mode return, or an update sent in test mode would never take effect.
+  if (shouldReboot && (long)(now - rebootTime) >= 0)
+  {
+    Serial.println("ESP Rebooting now...");
+    ESP.restart();
+  }
 
   if (testMode)
   {
@@ -165,13 +146,4 @@ void loop()
   updatePedSignal(now);
 #endif
 
-#ifdef AP_SSID
-  WifiManager::captivePortalLoop(); // no-op unless the captive DNS actually started
-#endif
-
-  if (shouldReboot && millis() >= rebootTime)
-  {
-    Serial.println("ESP Rebooting now...");
-    ESP.restart();
-  }
 }
