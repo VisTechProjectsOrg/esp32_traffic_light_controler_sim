@@ -175,7 +175,7 @@ fix; history scrubbing does not help once public.
 ## Open work, in order
 
 1. **Phone test of AP mode** - the DHCP-hands-out-DNS half, above.
-2. **Rotate the WiFi password** that is in git history.
+2. ~~Rotate the WiFi password that is in git history.~~ Done 2026-12-20.
 3. **Give the TF-Luna new UART pins** in `LidarHelper.h` and turn `DISTANCE_SENSOR_ENABLED` back on.
    Pick pins with a pull-up available - 34-39 have none, and a floating RX would look like a sensor.
 4. The sensor card has only been driven with injected messages - the sensor is disabled on the

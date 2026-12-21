@@ -282,7 +282,7 @@ output name or its position number to toggle one relay. Header labels are easy t
 - [ ] Green glare: try neutral density film behind the lens. Firmware burst-fire dimming was
       considered and dropped - see *Dimming the green*.
 - [x] `src/config.h` untracked, `config.example.h` added.
-- [ ] Rotate the WiFi password - it is still in git history and in the v0.1.15 release binaries.
+- [x] Rotate the WiFi password that is in git history and the v0.1.15 release binaries - done 2026-12-20.
 
 ## Bench wiring
 
