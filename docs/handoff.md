@@ -1,7 +1,10 @@
 # Handoff
 
-State as of 2026-12-20. Committed on `dev`. The Dec 20 stability pass compiles in every
-configuration but has not run on a board yet.
+State as of 2026-12-20. Committed on `dev`. The Dec 20 stability pass was tested
+2026-12-21 on the bench board (MAC `00:70:07:0D:9C:24`, station mode, old pins 21/22/23 and
+18/19, real TF-Luna with RX on 25): cycle, crossing, countdown length, blink, test mode, OTA
+including an interrupted one, and sensor reading. Not on the garage board yet, and guiding a
+moving target is untested.
 
 ## Read this first
 
