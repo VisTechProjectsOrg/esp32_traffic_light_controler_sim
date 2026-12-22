@@ -94,6 +94,13 @@ function updateTrafficLight(state) {
     renderLight();
 }
 
+// Puts all five cat pictures in the browser cache. Needs the config for the version in the URL.
+function preloadCatArt() {
+    if (catPreloaded || !cfg) return;
+    catPreloaded = true;
+    LAMPS.forEach((name) => { new Image().src = catUrl(name); });
+}
+
 function renderLight() {
     const svg = $('light');
     const img = $('lightCat');
@@ -106,11 +113,7 @@ function renderLight() {
     if (useCat && cfg) {
         const url = catUrl(lamp);
         if (img.getAttribute('src') !== url) img.src = url;
-        if (!catPreloaded) {
-            // Fetch the other four now, or blink mode stutters on each first swap.
-            catPreloaded = true;
-            LAMPS.forEach((name) => { new Image().src = catUrl(name); });
-        }
+        preloadCatArt(); // the other four too, or blink mode stutters on each first swap
     }
     // Keep the plain light up until the picture has arrived, so the head never goes blank.
     const ready = useCat && cfg && img.complete && img.naturalWidth > 0;
@@ -866,5 +869,10 @@ document.addEventListener('visibilitychange', () => {
         // state last: a cat-mode image URL needs the version from the config
         .then(syncState)
         .then(() => (catMode ? imageSettled($('lightCat')) : null))
-        .then(() => dismiss(), () => dismiss('Could not reach the controller'));
+        .then(() => {
+            dismiss();
+            // Once the page has settled, fetch the cat pictures so the first switch is instant.
+            const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 2000));
+            idle(preloadCatArt, { timeout: 5000 });
+        }, () => dismiss('Could not reach the controller'));
 })();
