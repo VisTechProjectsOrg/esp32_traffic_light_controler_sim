@@ -754,7 +754,7 @@ function checkForUpdate() {
             if (!latest) return;
             const firmware = isNewer(latest.firmware, cfg.version_firmware);
             if (!firmware && !isNewer(latest.spiffs, cfg.version_spiffs)) return;
-            $('fwUpdateText').textContent = 'Version ' + (firmware ? latest.firmware : latest.spiffs) + ' is available.';
+            $('fwUpdateText').textContent = 'Controller firmware ' + (firmware ? latest.firmware : latest.spiffs) + ' is available.';
             $('version-update-banner').classList.add('shown');
         })
         .catch(() => { }) // offline: try again next hour
