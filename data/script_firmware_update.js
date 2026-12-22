@@ -1,6 +1,7 @@
 // script_firmware_update.js
 
 let uploadInProgress = false;
+let latestRelease = null; // GitHub's version.json, once fetched
 
 document.addEventListener("DOMContentLoaded", () => {
     logVersionBanner();
@@ -104,7 +105,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (xhr.status === 200 && xhr.responseText === "OK") {
                 progressBar.style.width = "100%";
-                waitForRestart();
+                waitForRestart(isSPIFFS);
             } else if (xhr.status === 400 && xhr.responseText === "INVALID_FILE") {
                 statusText.textContent = "❌ Invalid file: must be firmware.bin or spiffs.bin";
                 progressBar.style.width = "0%";
@@ -181,7 +182,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // The board restarts about 3 s after it accepts an update. Wait it out, then ask every
     // 2 s until it answers again, and say so once it does.
-    function waitForRestart() {
+    function waitForRestart(wasSPIFFS) {
         showModal("waiting", "Restarting the controller...", "This usually takes 5 to 10 seconds.");
         const started = Date.now();
         const nav = [{ label: "Home page", href: "/", primary: true }, { label: "Back to updates", href: "/update_firmware" }];
@@ -192,6 +193,14 @@ document.addEventListener("DOMContentLoaded", () => {
             fetch("/identify", { cache: "no-store", signal: ctl.signal })
                 .then((r) => (r.ok ? r.json() : Promise.reject()))
                 .then((id) => {
+                    // Firmware first, then the web files: if those are still behind, go straight on.
+                    if (!wasSPIFFS && latestRelease && id.spiffs !== latestRelease.spiffs) {
+                        showModal("success", "Firmware updated",
+                            "Next, the web files (" + latestRelease.spiffs + "). Taking you back to the update page...",
+                            [{ label: "Update web files", href: "/update_firmware", primary: true }]);
+                        setTimeout(() => { location.href = "/update_firmware"; }, 2500);
+                        return;
+                    }
                     showModal("success", "Update successful",
                         "The controller is back, running firmware " + id.firmware + " with web files " + id.spiffs + ".", nav);
                 })
@@ -223,6 +232,7 @@ document.addEventListener("DOMContentLoaded", () => {
             fetch("https://raw.githubusercontent.com/VisTechProjectsOrg/esp32_traffic_light_controler_sim/firmware_prod/version.json")
                 .then(res => res.json())
                 .then(github => {
+                    latestRelease = github;
                     const githubFirmware = github.firmware || "0.0";
                     const githubSPIFFS = github.spiffs || "0.0";
 
