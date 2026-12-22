@@ -11,6 +11,11 @@
 #ifndef LIDAR_RX
 #define LIDAR_RX 34 // from the sensor's TX
 #endif
+// To send the sensor commands one day, wire its RX to a free pin instead of 3.3 V and set that
+// pin here. Not 12: a strapping pin held high at power-up stops the board booting.
+#ifndef LIDAR_TX
+#define LIDAR_TX -1 // not connected
+#endif
 
 #if defined(DISTANCE_SENSOR_ENABLED) && \
     (LIDAR_RX == LED_red_pin || LIDAR_RX == LED_yellow_pin || LIDAR_RX == LED_green_pin || \
@@ -18,6 +23,14 @@
      LIDAR_RX == PED_countdown_walk_pin || LIDAR_RX == PED_countdown_dont_walk_pin || \
      LIDAR_RX == RGB_LED_PIN)
 #error "LIDAR_RX is already used by a relay or the RGB LED. Give the sensor a free pin."
+#endif
+#if defined(DISTANCE_SENSOR_ENABLED) && LIDAR_TX >= 0 && \
+    (LIDAR_TX == 12 || (LIDAR_TX >= 34 && LIDAR_TX <= 39) || LIDAR_TX == LIDAR_RX || \
+     LIDAR_TX == LED_red_pin || LIDAR_TX == LED_yellow_pin || LIDAR_TX == LED_green_pin || \
+     LIDAR_TX == PED_walk_pin || LIDAR_TX == PED_dont_walk_pin || \
+     LIDAR_TX == PED_countdown_walk_pin || LIDAR_TX == PED_countdown_dont_walk_pin || \
+     LIDAR_TX == RGB_LED_PIN)
+#error "LIDAR_TX cannot be 12, an input-only pin, or a pin already in use."
 #endif
 
 // TF-Luna returns 65535 when the receiver is saturated, and its own spec calls
