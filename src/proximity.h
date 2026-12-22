@@ -31,7 +31,7 @@ enum ProximityState
   PROX_EMPTY,     // nothing nearer than the baseline
   PROX_TRACKING,  // candidate target, approach not yet confirmed
   PROX_GUIDING,   // confirmed approach, zones are live
-  PROX_PARKED     // settled, display frozen
+  PROX_PARKED     // settled: the lamps go back to the cycle until the car leaves
 };
 
 void setupProximity();
