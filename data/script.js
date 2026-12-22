@@ -282,10 +282,26 @@ $('relearnBaseline').addEventListener('click', () => {
 
 // ---- config and state ----
 
+// The board lists its own pins, so this always matches the firmware it runs.
+function renderPinMap(pins) {
+    const map = $('pinMap');
+    map.replaceChildren(...pins.map(([label, pin]) => {
+        const row = document.createElement('div');
+        const dt = document.createElement('dt');
+        const dd = document.createElement('dd');
+        dt.textContent = label;
+        dd.textContent = 'GPIO ' + pin;
+        row.append(dt, dd);
+        return row;
+    }));
+    show(map.closest('details'), pins.length > 0);
+}
+
 function applyConfig(c) {
     cfg = c;
     $('version_number_firmware_label').textContent = 'FW: v' + c.version_firmware;
     $('version_number_spiffs_label').textContent = 'SPIFFS: v' + c.version_spiffs;
+    renderPinMap(c.pins || []);
 
     show($('sensorBlock'), c.distance_sensor_enabled);
     if (!c.distance_sensor_enabled) return Promise.resolve();

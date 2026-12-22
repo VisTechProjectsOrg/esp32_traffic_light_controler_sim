@@ -609,6 +609,19 @@ legend + .field,
 
 .phase-total.held { color: var(--yellow); font-weight: 600; }
 
+.pinmap { margin-bottom: 16px; }
+
+.pinmap summary {
+    cursor: pointer;
+    padding: 6px 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.pinmap summary:hover { color: var(--text); }
+
+.pinmap .diag-grid { margin: 8px 0 0; }
+
 .about {
     display: flex;
     flex-wrap: wrap;

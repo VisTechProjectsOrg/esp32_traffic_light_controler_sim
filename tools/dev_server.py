@@ -87,6 +87,9 @@ class Board:
 
     def config(self):
         return dict(self.cfg, distance_sensor_built=False, distance_sensor_connected=False,
+                    pins=[["Red", 25], ["Yellow", 27], ["Green", 26], ["Ped hand", 32], ["Ped walk", 33],
+                          ["Countdown hand", 14], ["Countdown walk", 13], ["Sensor TX in", 23],
+                          ["Status LED", 16]],
                     version_firmware="sim",
                     version_spiffs=self.spiffs_version())
 

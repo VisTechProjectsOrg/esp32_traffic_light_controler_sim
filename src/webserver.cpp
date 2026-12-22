@@ -11,6 +11,9 @@
 #include <ArduinoJson.h>
 #include <ota_updater.h>
 #include <version.h>
+#ifdef DISTANCE_SENSOR_ENABLED
+#include <LidarHelper.h>
+#endif
 
 bool spiffsPageExists(const char *path)
 {
@@ -160,6 +163,34 @@ String getSpiffsVersion() {
   return version;
 }
 
+// Every output and input pin as built, in wiring order, for the pin map in Settings.
+static String pinsJson()
+{
+  String out = "[";
+  auto add = [&out](const char *label, int pin)
+  {
+    if (out.length() > 1)
+      out += ",";
+    out += "[\"" + String(label) + "\"," + String(pin) + "]";
+  };
+  add("Red", LED_red_pin);
+  add("Yellow", LED_yellow_pin);
+  add("Green", LED_green_pin);
+#ifdef PED_SIGNAL_ENABLED
+  add("Ped hand", PED_dont_walk_pin);
+  add("Ped walk", PED_walk_pin);
+  add("Countdown hand", PED_countdown_dont_walk_pin);
+  add("Countdown walk", PED_countdown_walk_pin);
+#endif
+#ifdef DISTANCE_SENSOR_ENABLED
+  add("Sensor TX in", LIDAR_RX);
+#endif
+#ifdef RGB_LED_ENABLED
+  add("Status LED", RGB_LED_PIN);
+#endif
+  return out + "]";
+}
+
 String identityJson()
 {
   bool ap = WiFi.getMode() == WIFI_AP;
@@ -190,6 +221,7 @@ void handleGetConfig(AsyncWebServerRequest *request)
 #else
                         ",\"distance_sensor_built\":false" +
 #endif
+                        ",\"pins\":" + pinsJson() +
                         ",\"version_firmware\":\"" + String(VERSION_FIRMWARE) + "\"" +
                         ",\"version_spiffs\":\"" + getSpiffsVersion() + "\"}";
 
