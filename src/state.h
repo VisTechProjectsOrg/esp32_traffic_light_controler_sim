@@ -84,6 +84,8 @@ extern float distance_warning;
 extern float distance_danger;
 extern float approach_min;
 extern bool distance_sensor_enabled;
+// No choice saved yet (a fresh install): the sensor switches itself on once one is detected.
+extern bool distance_sensor_auto;
 
 // Bench test mode: suspends the automatic cycle so the test GUI can assert
 // individual relay channels without the cycle overwriting them.

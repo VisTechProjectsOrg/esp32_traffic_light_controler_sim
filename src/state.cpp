@@ -47,5 +47,6 @@ float distance_warning = 0;
 float distance_danger = 0;
 float approach_min = 2.0; // feet a target must close before it counts as a car driving in
 bool distance_sensor_enabled = false;
+bool distance_sensor_auto = false;
 
 bool testMode = false;

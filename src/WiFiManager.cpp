@@ -16,9 +16,8 @@ static void onGotIP(arduino_event_id_t event, arduino_event_info_t info) {
         Serial.printf("mDNS started as %s.local\n",
                       _mdnsName.c_str());
     }
-    if (_serverPtr) {
-        _serverPtr->begin();
-    }
+    // The web server is started by setupWebServer() once its routes exist; starting it
+    // here answered early requests with a 500 while the lamp test was still running.
 }
 
 // Called when station disconnects
@@ -31,9 +30,6 @@ static void onLostIP(arduino_event_id_t event, arduino_event_info_t info) {
 static void onAPStart(arduino_event_id_t event, arduino_event_info_t info) {
     Serial.printf("AP started, IP %s\n",
                   WiFi.softAPIP().toString().c_str());
-    if (_serverPtr) {
-        _serverPtr->begin();
-    }
 }
 
 void WifiManager::beginStation(const char* ssid, const char* pass,

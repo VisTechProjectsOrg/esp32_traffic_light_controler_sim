@@ -337,6 +337,7 @@ void handleFormConfig(AsyncWebServerRequest *request, uint8_t *data, size_t len,
       approach_min = doc["approach_min"].as<float>();
     }
     distance_sensor_enabled = sensorOn;
+    distance_sensor_auto = false; // saved from now on, either way
 
     Serial.println("Action: " + action);
     Serial.println("delay_red: " + String(LED_delay_red));

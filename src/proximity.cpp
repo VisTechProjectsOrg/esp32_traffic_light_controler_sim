@@ -336,6 +336,13 @@ void proximityIdle()
 // never touched at all; it runs its own cycle throughout.
 bool proximityUpdate(unsigned long now)
 {
+  // A fresh install has no saved choice: switch on by itself the moment a sensor is found.
+  if (!distance_sensor_enabled && distance_sensor_auto && proximitySensorConnected())
+  {
+    distance_sensor_enabled = true;
+    Serial.println("[PROX] sensor detected and no saved choice - switched on");
+  }
+
   if (!distance_sensor_enabled)
   {
     proximityIdle();

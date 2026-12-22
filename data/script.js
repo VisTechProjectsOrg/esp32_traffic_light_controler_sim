@@ -856,7 +856,8 @@ function onMessage(data) {
     if (data.sensor_disconnected !== undefined) {
         if (cfg) cfg.distance_sensor_connected = !data.sensor_disconnected;
         if (data.sensor_disconnected) updateSensorDiagnostics({ state: 'disconnected' });
-        else if (cfg && cfg.distance_sensor_enabled) queryProximity().catch(() => { });
+        // Re-read the config: on a fresh install the board switches the sensor on by itself.
+        else loadConfig().catch(() => { });
         if (dialog.open && !settingsBusy) toggleDistanceSensorInputs();
         known = true;
     }

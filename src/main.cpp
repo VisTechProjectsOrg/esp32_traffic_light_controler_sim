@@ -17,6 +17,48 @@
 // **** ANY VARIBLE CHANGES, MODIFY THE CONFIG.H FILE ****
 // **** Remeber to build and upload all SPIFFS files!!! ****
 
+// Which network to join or offer. A build flashed from someone's config.h saves its choice
+// in the settings; a release build (made from the example config, flagged RELEASE_BUILD)
+// uses that saved choice, so updating from GitHub never moves a board off its network.
+// A board with nothing saved falls back to the build's own config.
+static void startWifi()
+{
+#if defined(WIFI_SSID) && defined(WIFI_PASS)
+  const char *builtMode = "sta", *builtSsid = WIFI_SSID, *builtPass = WIFI_PASS;
+#elif defined(AP_PASS)
+  const char *builtMode = "ap", *builtSsid = AP_SSID, *builtPass = AP_PASS;
+#else
+  const char *builtMode = "ap", *builtSsid = AP_SSID, *builtPass = ""; // open access point
+#endif
+  static String mode, ssid, pass; // the WiFi stack keeps pointers into these
+
+#ifdef RELEASE_BUILD
+  bool saved = preferences.isKey("wifi_mode");
+  mode = saved ? preferences.getString("wifi_mode", builtMode) : String(builtMode);
+  ssid = saved ? preferences.getString("wifi_ssid", builtSsid) : String(builtSsid);
+  pass = saved ? preferences.getString("wifi_pass", builtPass) : String(builtPass);
+  Serial.println(saved ? "WiFi: using the board's saved network" : "WiFi: nothing saved, using the release default");
+#else
+  mode = builtMode;
+  ssid = builtSsid;
+  pass = builtPass;
+  // Only write when it changed, not on every boot.
+  if (preferences.getString("wifi_mode", "") != mode || preferences.getString("wifi_ssid", "") != ssid ||
+      preferences.getString("wifi_pass", "") != pass)
+  {
+    preferences.putString("wifi_mode", mode);
+    preferences.putString("wifi_ssid", ssid);
+    preferences.putString("wifi_pass", pass);
+    Serial.println("WiFi: saved this build's network for later updates");
+  }
+#endif
+
+  if (mode == "sta")
+    WifiManager::beginStation(ssid.c_str(), pass.c_str(), server);
+  else
+    WifiManager::beginAP(ssid.c_str(), pass.c_str(), server);
+}
+
 void setup()
 {
   Serial.begin(115200);
@@ -31,22 +73,13 @@ void setup()
 #error "You cannot define both WIFI_SSID/PASS and AP_SSID (with or without AP_PASS)."
 #endif
 
-// 2) Station mode if both creds are set
-#if defined(WIFI_SSID) && defined(WIFI_PASS)
-  WifiManager::beginStation(WIFI_SSID, WIFI_PASS, server);
-// 3) AP mode if SSID is set
-#elif defined(AP_SSID)
-// 3a) Secured AP if password provided
-#ifdef AP_PASS
-  WifiManager::beginAP(AP_SSID, AP_PASS, server);
-// 3b) Open AP otherwise
-#else
-  WifiManager::beginAP(AP_SSID, /* open‑auth */ "", server);
-#endif
-// 4) Error if neither mode was configured
-#else
+#if !(defined(WIFI_SSID) && defined(WIFI_PASS)) && !defined(AP_SSID)
 #error "You must define either WIFI_SSID/PASS or AP_SSID (optionally AP_PASS) in config.h"
 #endif
+
+  // Settings first: the WiFi choice may come from them.
+  preferences.begin("traffic-light", false);
+  startWifi();
 
   if (!MDNS.begin("trafficlights"))
   {
@@ -59,8 +92,6 @@ void setup()
     Serial.println("Failed to mount file system");
   }
 
-  preferences.begin("traffic-light", false);
-
   // Load timing delays, or the defaults on a board that has none saved
   LED_delay_red = preferences.getULong("delay_red", 5000);
   LED_delay_yellow = preferences.getULong("delay_yellow", 3000);
@@ -72,6 +103,7 @@ void setup()
 
 // Distance sensor: if programaticly enabled, load status from preferences
 #ifdef DISTANCE_SENSOR_ENABLED
+  distance_sensor_auto = !preferences.isKey("dist_sens_en");
   distance_sensor_enabled = preferences.getBool("dist_sens_en", false);
 #else
   distance_sensor_enabled = false;
@@ -110,9 +142,7 @@ static void runPass()
 
   cleanupWebClients();
 
-#ifdef AP_SSID
-  WifiManager::captivePortalLoop(); // no-op unless the captive DNS actually started
-#endif
+  WifiManager::captivePortalLoop(); // no-op unless the captive DNS actually started (AP mode)
 
   // Before the test mode return, or an update sent in test mode would never take effect.
   if (shouldReboot && (long)(now - rebootTime) >= 0)

@@ -40,8 +40,12 @@ jobs:
         run: |
           Copy-Item "src/config.example.h" "src/config.h" -Force
 
+      # RELEASE_BUILD: the binary keeps whatever network a board already has saved, and only
+      # falls back to the example's open access point on a board with nothing saved.
       - name: Build Firmware
         shell: powershell
+        env:
+          PLATFORMIO_BUILD_FLAGS: -DRELEASE_BUILD
         run: |
           & "$env:PIO_PATH" run -e esp32dev
 
