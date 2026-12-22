@@ -111,7 +111,8 @@ button, input, select { font: inherit; color: inherit; }
     flex: none;
 }
 
-img.head { aspect-ratio: 311 / 875; }
+/* Same box as the SVG light, so switching to cat mode moves nothing. */
+img.head { aspect-ratio: 120 / 320; object-fit: contain; }
 
 .lamp { transition: fill 90ms linear; }
 .l-red { fill: #3b1512; }
@@ -339,6 +340,7 @@ h2 {
 }
 
 .distance small { font-size: 1.1rem; font-weight: 600; color: var(--muted); }
+.distance { color: var(--muted); }
 .distance[data-zone="clear"] { color: var(--green); }
 .distance[data-zone="warning"] { color: var(--yellow); }
 .distance[data-zone="danger"] { color: var(--red); }
@@ -450,6 +452,7 @@ h2 {
 }
 
 .diag-grid dt { font-size: 0.8rem; color: var(--muted); }
+.diag-grid dd small { font-size: 0.8rem; font-weight: 500; color: var(--muted); }
 
 .diag-grid dd {
     font-size: 1.1rem;
@@ -609,6 +612,52 @@ legend + .field,
 
 .phase-total.held { color: var(--yellow); font-weight: 600; }
 
+.sensor-card { position: relative; container-type: inline-size; }
+
+/* Four across only when the card itself has room; otherwise two by two, never three and one. */
+@container (min-width: 500px) {
+    .sensor-card .diag-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.info {
+    display: inline-grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    margin-left: 4px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: none;
+    color: var(--muted);
+    font: italic 600 0.7rem/1 Georgia, serif;
+    vertical-align: 1px;
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.info:hover, .info[aria-expanded] { color: var(--text); border-color: var(--muted); }
+
+.info-pop {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    z-index: 5;
+    padding: 10px 12px;
+    background: var(--raised);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+    font-size: 0.85rem;
+    line-height: 1.4;
+    color: var(--text);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0s linear 0.3s;
+}
+
+.info-pop.open { opacity: 1; visibility: visible; transition: opacity 0.3s ease; }
+
 .pinmap { margin-bottom: 16px; }
 
 .pinmap summary {
@@ -717,7 +766,7 @@ legend + .field,
 
     .heads { padding: 0 8px; }
     .track { height: 110px; }
-    .diag-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .pinmap .diag-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
     dialog {
         width: min(560px, calc(100% - 32px));

@@ -104,15 +104,18 @@ function renderLight() {
 
     // Before the config lands there is no version to stamp the URL with; boot renders again.
     if (useCat && cfg) {
-        img.src = catUrl(lamp);
+        const url = catUrl(lamp);
+        if (img.getAttribute('src') !== url) img.src = url;
         if (!catPreloaded) {
             // Fetch the other four now, or blink mode stutters on each first swap.
             catPreloaded = true;
             LAMPS.forEach((name) => { new Image().src = catUrl(name); });
         }
     }
-    show(img, useCat);
-    show(svg, !useCat);
+    // Keep the plain light up until the picture has arrived, so the head never goes blank.
+    const ready = useCat && cfg && img.complete && img.naturalWidth > 0;
+    show(img, ready);
+    show(svg, !ready);
 }
 
 // ---- pedestrian head ----
@@ -230,7 +233,7 @@ function setDistance(distance) {
     const max = cfg.distance_max;
     const dist = (distance === null) ? max : Math.max(distance, 0);
     let zone = '';
-    if (distance !== null) {
+    if (distance !== null && proxState === 'guiding') {
         zone = dist <= cfg.distance_danger ? 'danger' : dist <= cfg.distance_warning ? 'warning' : 'clear';
     }
 
@@ -251,6 +254,26 @@ function setDistance(distance) {
     lastP = p;
 }
 
+let proxState = '';
+
+// Words first, the number in brackets. Under 100 the sensor's own spec calls the reading
+// unreliable; 65535 (or -1 once squeezed into 16 bits) means the receiver is blinded.
+function showStrength(s) {
+    const dd = $('diag_strength');
+    if (s === undefined || s === null) { dd.textContent = '--'; return; }
+    const word = (s < 0 || s >= 65535) ? 'Blinded' : s < 100 ? 'Too weak' : s < 500 ? 'Weak' : s < 2000 ? 'OK' : 'Strong';
+    const num = document.createElement('small');
+    num.textContent = '(' + s + ')';
+    dd.replaceChildren(word + ' ', num);
+}
+
+function zoneText(p) {
+    if (p.state === 'disconnected' || p.state === undefined) return '--';
+    if (p.filtered !== undefined && p.filtered < 0) return 'Out of range';
+    if (p.state !== 'guiding') return 'None';
+    return { clear: 'Clear', warning: 'Slow', danger: 'Stop' }[p.zone] || 'None';
+}
+
 function updateSensorDiagnostics(p) {
     // Nothing on the wire beats whatever the state machine thinks it is doing.
     if (p.connected === false) p = { state: 'disconnected' };
@@ -258,11 +281,15 @@ function updateSensorDiagnostics(p) {
     state.textContent = p.state || '--';
     state.dataset.state = p.state || '';
 
-    $('diag_filtered').textContent = fmtFt(p.filtered);
-    $('diag_raw').textContent = fmtFt(p.raw);
-    $('diag_strength').textContent = (p.strength === undefined || p.strength === null) ? '--' : p.strength;
+    showStrength(p.strength);
     $('diag_baseline').textContent = p.baseline_valid ? fmtFt(p.baseline) : 'learning...';
-    $('diag_zone').textContent = p.zone || '--';
+    $('diag_zone').textContent = zoneText(p);
+
+    // The distance only takes a zone colour while a car is being guided in.
+    if (proxState !== (p.state || '')) {
+        proxState = p.state || '';
+        setDistance(lastDistance);
+    }
 }
 
 const queryProximity = () => apiJson('/proximity_control', { action: 'query' }).then(updateSensorDiagnostics);
@@ -380,6 +407,7 @@ themeSwitch.addEventListener('change', () => command('/toggle_theme_mode'));
 $('pageTitle').addEventListener('click', timeWasted);
 $('light').addEventListener('click', timeWasted);
 $('lightCat').addEventListener('click', timeWasted);
+$('lightCat').addEventListener('load', renderLight);
 $('lightCat').addEventListener('error', () => {
     // Never leave a broken image where the signal should be.
     catFailed = true;
@@ -655,6 +683,56 @@ dialog.addEventListener('click', (event) => {
 });
 dialog.addEventListener('close', () => { document.body.style.overflow = ''; });
 
+// ---- sensor card info popups ----
+
+const INFO = {
+    baseline: 'What the sensor sees with nothing there, like the back wall or the open door. Something has to be 2 ft closer than this to count. Relearn after moving something permanent in front of the sensor.',
+    strength: 'How much of the laser comes back. Strong or OK is fine. Weak is a dark or distant target. Too weak readings are ignored, and Blinded means a shiny surface is reflecting straight back.',
+    zone: 'Set while a car is being guided in: Clear (green), Slow (yellow), Stop (red). None when nothing is being guided, Out of range when nothing is within reach.',
+    temp: "The sensor chip's own temperature, which runs well above the air. The sensor is rated for air from -10 to 60 C.",
+};
+const infoPop = $('infoPop');
+let infoFor = null;   // the (i) button the popup belongs to
+let infoPinned = false;
+
+function openInfo(btn, pinned) {
+    const item = btn.closest('div');
+    infoPop.textContent = INFO[btn.dataset.info];
+    infoPop.style.top = (item.offsetTop + item.offsetHeight + 6) + 'px';
+    infoFor = btn;
+    infoPinned = pinned;
+    document.querySelectorAll('.info[aria-expanded]').forEach((b) => b.removeAttribute('aria-expanded'));
+    btn.setAttribute('aria-expanded', 'true');
+    infoPop.classList.add('open');
+}
+
+function closeInfo() {
+    if (!infoFor) return;
+    infoFor.removeAttribute('aria-expanded');
+    infoFor = null;
+    infoPinned = false;
+    infoPop.classList.remove('open');
+}
+
+const canHover = window.matchMedia('(hover: hover)').matches;
+document.querySelectorAll('.info').forEach((btn) => {
+    btn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        if (infoFor === btn && infoPinned) closeInfo();
+        else openInfo(btn, true);
+    });
+    if (canHover) {
+        btn.addEventListener('mouseenter', () => { if (!infoPinned) openInfo(btn, false); });
+        btn.addEventListener('mouseleave', () => { if (!infoPinned) closeInfo(); });
+    }
+});
+document.addEventListener('click', (event) => {
+    if (infoFor && !infoPop.contains(event.target)) closeInfo();
+});
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && infoFor) closeInfo();
+});
+
 // ---- websocket ----
 
 let wasLost = false;
@@ -688,10 +766,6 @@ function onMessage(data) {
     }
     if (data.proximity) {
         updateSensorDiagnostics(data.proximity);
-        known = true;
-    }
-    if (data.proximity_zone) {
-        $('diag_zone').textContent = data.proximity_zone;
         known = true;
     }
     if (data.proximity_baseline !== undefined) {
