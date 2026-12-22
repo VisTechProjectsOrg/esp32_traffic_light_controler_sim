@@ -109,6 +109,32 @@ results.append(run("target appears, then reading lost",
                    lambda t: 18.0 if t < 30 else (14.0 if t < 31 else None), 45, False))
 results.append(run("target appears, then jumps past max",
                    lambda t: 18.0 if t < 30 else (14.0 if t < 31 else 17.5), 45, False))
+# Powering on with the bay in different states. The board knows nothing at power-up.
+def car_out_early(t):        # car parked at 3 ft, backed out 5 s after power-up, back in at 40 s
+    if t < 5: return 3.0
+    if t < 12: return min(18.0, 3.0 + (t - 5) * 2.2)
+    if t < 40: return 18.0
+    return max(2.0, 18.0 - (t - 40) * 2.0)
+results.append(run("power on, car backs out at 5 s, back in", car_out_early, 60, True))
+def car_out_late(t):         # car sat there long enough to be learned as background first
+    if t < 30: return 3.0
+    if t < 37: return min(18.0, 3.0 + (t - 30) * 2.2)
+    if t < 60: return 18.0
+    return max(2.0, 18.0 - (t - 60) * 2.0)
+results.append(run("power on, car backs out at 30 s, back in", car_out_late, 80, True))
+def walk_about(t):           # someone wanders in front of the sensor, then a car arrives
+    if t < 4: return 18.0
+    if t < 20: return 8.0 + 2.0 * ((t * 1.3) % 3)
+    if t < 45: return 18.0
+    return max(2.0, 18.0 - (t - 45) * 2.0)
+results.append(run("power on, someone walks about, car later", walk_about, 65, True))
+def back_in_fast(t):         # out and straight back in, inside the learning time
+    if t < 30: return 3.0
+    if t < 37: return min(18.0, 3.0 + (t - 30) * 2.2)
+    if t < 40: return 18.0
+    return max(2.0, 18.0 - (t - 40) * 2.0)
+results.append(run("car learned, out and straight back in", back_in_fast, 60, False))
+
 print("\n%d/%d scenarios behave as intended" % (sum(results), len(results)))
 
 results.append(run("person walks in from far end",
