@@ -87,7 +87,17 @@ button, input, select { font: inherit; color: inherit; }
         transform: rotate(80deg);
         stroke: var(--accent);
     }
+
+    /* Every button answers the pointer; mouse devices only, so a tap never leaves one lit. */
+    .btn:not(:disabled):hover,
+    .icon-btn:hover,
+    .choice:not([aria-pressed="true"]):hover { background: #2d323d; border-color: var(--muted); }
+    .btn-primary:not(:disabled):hover,
+    .choice[aria-pressed="true"]:hover { filter: brightness(1.12); }
 }
+
+.btn, .icon-btn { transition: background-color 0.15s ease, border-color 0.15s ease, filter 0.15s ease; }
+.choice { transition: background-color 0.15s ease, color 0.15s ease, filter 0.15s ease; }
 
 /* ---- signal heads ---- */
 
@@ -241,7 +251,6 @@ h2 {
 .choice:disabled { opacity: 0.55; cursor: default; }
 
 /* The pressed control pulses until the board answers; the rest just ignore clicks. */
-.choice, .switch { transition: background-color 0.2s ease, color 0.2s ease; }
 .pending { animation: pending 0.9s ease-in-out infinite alternate; }
 [aria-busy="true"]:not(.pending) { cursor: progress; }
 @keyframes pending { to { opacity: 0.55; } }
