@@ -614,9 +614,12 @@ legend + .field,
 .sensor-card { position: relative; container-type: inline-size; }
 
 /* Four across only when the card itself has room; otherwise two by two, never three and one. */
-@container (min-width: 500px) {
+@container (min-width: 510px) {
     .sensor-card .diag-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .sensor-card .diag-grid dd { font-size: 1rem; }
 }
+
+.sensor-card .diag-grid dd { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .info {
     display: inline-grid;
