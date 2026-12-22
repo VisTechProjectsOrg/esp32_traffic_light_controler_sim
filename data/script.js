@@ -769,7 +769,10 @@ function checkForUpdate() {
             if (!latest) return;
             const firmware = isNewer(latest.firmware, cfg.version_firmware);
             if (!firmware && !isNewer(latest.spiffs, cfg.version_spiffs)) return;
-            $('fwUpdateText').textContent = 'Controller firmware ' + (firmware ? latest.firmware : latest.spiffs) + ' is available.';
+            // Firmware first; once it is current, the web files can still be behind.
+            $('fwUpdateText').textContent = firmware
+                ? 'Controller firmware ' + latest.firmware + ' is available.'
+                : 'New web files (' + latest.spiffs + ') are available.';
             $('version-update-banner').classList.add('shown');
         })
         .catch(() => { }) // offline: try again next hour
