@@ -8,7 +8,7 @@ static bool seenTraffic = false;
 
 void setupLidar()
 {
-    LIDAR_SERIAL.begin(115200, SERIAL_8N1, LIDAR_RX, -1); // listen only, nothing is ever sent
+    LIDAR_SERIAL.begin(115200, SERIAL_8N1, LIDAR_RX, LIDAR_TX); // nothing is ever sent, TX only idles
     tfm.begin(&LIDAR_SERIAL);
 }
 

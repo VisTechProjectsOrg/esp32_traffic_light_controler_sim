@@ -19,7 +19,7 @@
 
 const unsigned long blinkInterval = 1000;        // Traffic light blink mode interval in milliseconds
 
-// TF-Luna distance sensor, its TX wired to GPIO 23 (LIDAR_RX in LidarHelper.h). With nothing
+// TF-Luna distance sensor: its TX to GPIO 23, its RX to GPIO 22 (LidarHelper.h). With nothing
 // plugged in the board reports no sensor and the settings switch stays off.
 #define DISTANCE_SENSOR_ENABLED // programticly enable distance sensor
 

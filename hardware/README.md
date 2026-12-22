@@ -254,8 +254,8 @@ All seven relay inputs sit on one side of the DevKit. That side runs 13, 12, 14,
 
 GPIO 14 puts out a short burst at boot, so the countdown's hand relay may blip once at power-up.
 
-The TF-Luna's TX goes to GPIO 23, on the other side of the board. Its RX is left unconnected:
-the firmware never sends to it.
+The TF-Luna's TX goes to GPIO 23 and its RX to GPIO 22, on the other side of the board. Nothing
+is ever sent; 22 only holds the sensor's RX at the idle level so a loose wire cannot pick up noise.
 
 To find which lamp a wire really drives, use the serial console (`help` at 115200 baud): type an
 output name or its position number to toggle one relay. Header labels are easy to read one pin off.
@@ -272,7 +272,7 @@ output name or its position number to toggle one relay. Header labels are easy t
 - [x] Main fuse: the incoming hot runs through the fuse on the dimmer board, which feeds the
       whole build. Deliberately small, an amp or two - exact value still to be read off the part.
       The dimming itself is not used.
-- [x] TF-Luna moved to GPIO 23 (receive only) and turned back on, 2026-12-21.
+- [x] TF-Luna moved to GPIO 23 (its TX) and 22 (its RX, idle only) and turned back on, 2026-12-21.
 - [x] Subsystems no longer touch the websocket: they call the notify API in `src/notify.h`,
       which only `webserver.cpp` implements and where every message is built.
 - [x] Boot splash now waits on the artwork as well as the config and state.
