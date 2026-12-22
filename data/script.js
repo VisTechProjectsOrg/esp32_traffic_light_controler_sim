@@ -12,6 +12,21 @@ let catMode = false;
 let lightMode = 'cycle_mode';
 let blinkColor = 'none';
 
+// Console version banner: repo, commit, branch (stamped on <body> by tools/build_spiffs.py).
+function logVersionBanner() {
+    const commit = document.body.dataset.versionCommit;
+    const branch = document.body.dataset.versionBranch;
+    if (!commit || !branch) return;
+    const colour = branch === 'dev' ? '#f97316' : branch === 'staging' ? '#3b82f6' : '#8b5cf6';
+    console.log(
+        '%c esp32_traffic_light_controler_sim %c ' + commit + ' %c ' + branch + ' ',
+        'background:#10b981; color:white; padding:2px 6px; border-radius:3px 0 0 3px;',
+        'background:#6b7280; color:white; padding:2px 6px;',
+        'background:' + colour + '; color:white; padding:2px 6px; border-radius:0 3px 3px 0;'
+    );
+}
+logVersionBanner();
+
 // ---- helpers ----
 
 function api(path, body) {

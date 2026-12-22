@@ -25,8 +25,10 @@ Run before uploading the filesystem:
 """
 
 import gzip
+import os
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -47,6 +49,30 @@ MIN_BYTES = 512
 
 
 SPIFFS_MAX_PATH = 31
+
+
+# Pages that log the console version banner. They get the commit and branch on <body>.
+STAMPED_PAGES = {"index.html", "index_firmware_update.html"}
+
+
+def build_stamp():
+    """(commit, branch) of the code being staged, or None outside a git checkout.
+
+    A release builds from a tag, which has no branch; the tag name stands in for it."""
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    try:
+        commit = git("rev-parse", "--short", "HEAD")
+        branch = git("branch", "--show-current") or os.environ.get("GITHUB_REF_NAME", "")
+    except OSError:
+        return None
+    return (commit, branch) if commit and branch else None
+
+
+def stamp_body(html, stamp):
+    if not stamp:
+        return html
+    return re.sub(r"<body>", '<body data-version-commit="%s" data-version-branch="%s">' % stamp, html, count=1)
 
 
 def inline_assets(html, inlined):
@@ -76,9 +102,13 @@ def main():
     files = [p for p in sorted(SRC.rglob("*")) if not p.is_dir()]
     inlined = set()
     pages = {}
+    stamp = build_stamp()
     for path in files:
-        if path.name in INLINE_PAGES:
-            pages[path] = inline_assets(path.read_text(encoding="utf-8"), inlined).encode("utf-8")
+        if path.name in INLINE_PAGES or path.name in STAMPED_PAGES:
+            html = path.read_text(encoding="utf-8")
+            if path.name in INLINE_PAGES:
+                html = inline_assets(html, inlined)
+            pages[path] = stamp_body(html, stamp).encode("utf-8")
 
     for path in files:
         if path in inlined:
@@ -121,7 +151,8 @@ def main():
     print("%-*s %9.1fK %9.1fK   (%.0f%% smaller)"
           % (width, "TOTAL", raw_total / 1024.0, out_total / 1024.0,
              100.0 * (raw_total - out_total) / raw_total))
-    print("\nStaged into %s - point uploadfs at it, not data/." % OUT.name)
+    print("\nStamped %s" % ("commit %s on %s" % stamp if stamp else "nothing - not a git checkout"))
+    print("Staged into %s - point uploadfs at it, not data/." % OUT.name)
     return 0
 
 
