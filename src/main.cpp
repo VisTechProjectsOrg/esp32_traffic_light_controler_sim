@@ -1,6 +1,5 @@
 #include <Arduino.h>
 #include <WiFi.h>
-#include <SPIFFS.h>
 #include <ESPmDNS.h>
 #include <config.h>
 
@@ -12,15 +11,15 @@
 #include "webserver.h"
 #include "bench.h"
 #include "WiFiManager.h"
-#include <ota_updater.h>
+#include <OtaUpdates.h>
 
 // **** ANY VARIBLE CHANGES, MODIFY THE CONFIG.H FILE ****
-// **** Remeber to build and upload all SPIFFS files!!! ****
+// The web pages are built into the firmware (OtaUpdates), so one upload carries both.
 
 // Which network to join or offer. A build flashed from someone's config.h saves its choice
 // in the settings; a release build (made from the example config, flagged RELEASE_BUILD)
 // uses that saved choice, so updating from GitHub never moves a board off its network.
-// A board with nothing saved falls back to the build's own config.
+// A board with nothing saved falls back to the build's own config. See OtaUpdates.
 static void startWifi()
 {
 #if defined(WIFI_SSID) && defined(WIFI_PASS)
@@ -31,27 +30,10 @@ static void startWifi()
   const char *builtMode = "ap", *builtSsid = AP_SSID, *builtPass = ""; // open access point
 #endif
   static String mode, ssid, pass; // the WiFi stack keeps pointers into these
-
-#ifdef RELEASE_BUILD
-  bool saved = preferences.isKey("wifi_mode");
-  mode = saved ? preferences.getString("wifi_mode", builtMode) : String(builtMode);
-  ssid = saved ? preferences.getString("wifi_ssid", builtSsid) : String(builtSsid);
-  pass = saved ? preferences.getString("wifi_pass", builtPass) : String(builtPass);
-  Serial.println(saved ? "WiFi: using the board's saved network" : "WiFi: nothing saved, using the release default");
-#else
   mode = builtMode;
   ssid = builtSsid;
   pass = builtPass;
-  // Only write when it changed, not on every boot.
-  if (preferences.getString("wifi_mode", "") != mode || preferences.getString("wifi_ssid", "") != ssid ||
-      preferences.getString("wifi_pass", "") != pass)
-  {
-    preferences.putString("wifi_mode", mode);
-    preferences.putString("wifi_ssid", ssid);
-    preferences.putString("wifi_pass", pass);
-    Serial.println("WiFi: saved this build's network for later updates");
-  }
-#endif
+  OtaUpdates::chooseNetwork(preferences, mode, ssid, pass);
 
   if (mode == "sta")
     WifiManager::beginStation(ssid.c_str(), pass.c_str(), server);
@@ -84,12 +66,6 @@ void setup()
   if (!MDNS.begin("trafficlights"))
   {
     Serial.println("Error setting up MDNS responder!");
-  }
-
-  if (!SPIFFS.begin(false))
-  {
-    // Carry on: the lights need no files, and /update is the way to put them back.
-    Serial.println("Failed to mount file system");
   }
 
   // Load timing delays, or the defaults on a board that has none saved
@@ -145,11 +121,7 @@ static void runPass()
   WifiManager::captivePortalLoop(); // no-op unless the captive DNS actually started (AP mode)
 
   // Before the test mode return, or an update sent in test mode would never take effect.
-  if (shouldReboot && (long)(now - rebootTime) >= 0)
-  {
-    Serial.println("ESP Rebooting now...");
-    ESP.restart();
-  }
+  OtaUpdates::loop();
 
   if (testMode)
   {
@@ -163,7 +135,7 @@ static void runPass()
   // proximity decides is who writes the vehicle lamps right now. When it hands them
   // back the cycle repaints at whatever phase it has reached in the meantime.
   bool proximityOwnsLamps = false;
-  if (otaPagePausesProximity())
+  if (OtaUpdates::updatePageOpen())
     proximityIdle();
   else
     proximityOwnsLamps = proximityUpdate(now);

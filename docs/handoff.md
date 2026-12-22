@@ -209,9 +209,14 @@ fix; history scrubbing does not help once public.
   34 and 35 are input-only. Both cost time on the bench; see `hardware/README.md`.
 - **`python tools/dev_server.py` serves `data/` with a simulated board** - cycle, pedestrian phase,
   settings and the websocket - so the page can be worked on with no ESP32. Saving a file under
-  `data/` reloads open pages through the same path a real SPIFFS update takes.
-- Upload flow is `bump_spiffs_version.py`, then `build_spiffs.py`, then `pio run -t uploadfs`.
-  `platformio.ini` points `data_dir` at `data_build/`.
+  `data/` reloads open pages. The update page and `/ota/*` come from the library.
+- **The web pages are part of the firmware** (the OtaUpdates library, `esp32-ota-template`
+  v1). Every build stages `data/` into `data_build/` (`tools/stage_web.py` runs
+  `build_spiffs.py`) and the library embeds that folder, so `pio run -t upload` carries the
+  pages too. There is no SPIFFS image any more; the `spiffs` partition is unused.
+- **Releasing**: tag `vX.Y.Z` and push the tag. `.github/workflows/release.yml` calls the
+  shared OtaUpdates workflow, which builds with `RELEASE_BUILD` (the board keeps its saved
+  network) and publishes `firmware.bin` + `version.json` on `firmware_prod`.
 - **`build_spiffs.py` inlines `style.css` and `script.js` into the staged `index.html`**, so
   those two URLs 404 on the board. Edit the three source files; never reference the CSS or JS
   from anywhere else.

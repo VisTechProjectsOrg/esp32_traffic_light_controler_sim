@@ -25,6 +25,11 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 DATA = Path(__file__).resolve().parent.parent / "data"
+# The update page and /ota/* scripts come from the OtaUpdates library: the installed copy,
+# or a checkout of esp32-ota-template next to this project.
+OTA_WEB = next((p for p in (Path(__file__).resolve().parent.parent / ".pio/libdeps/esp32dev/OtaUpdates/web",
+                            Path(__file__).resolve().parent.parent.parent / "esp32-ota-template/web") if p.is_dir()), None)
+OTA_TYPES = {".html": "text/html; charset=utf-8", ".js": "application/javascript", ".css": "text/css"}
 WS_MAGIC = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 BLINK_S = 1.0       # blinkInterval in config.h
 FDW_FLASH_S = 0.5   # pedFdwFlashInterval
@@ -78,7 +83,7 @@ class Board:
     # ---- what the routes report
 
     def spiffs_version(self):
-        version = (DATA / "version.txt").read_text(encoding="utf-8").split()[0]
+        version = "dev"
         return version + ("-dev%d" % self.reloads if self.reloads else "")
 
     def lamp(self):
@@ -280,8 +285,18 @@ class Handler(SimpleHTTPRequestHandler):
             return self.websocket()
         if url.path == "/":
             return self.page("index.html")
-        if url.path == "/update_firmware":
-            return self.page("index_firmware_update.html")
+        if url.path == "/ota/version":
+            return self.json({"project": "esp32_traffic_light_controler_sim", "firmware": "dev", "commit": "",
+                              "branch": "", "repo": "VisTechProjectsOrg/esp32_traffic_light_controler_sim"})
+        if url.path == "/update_firmware" or url.path.startswith("/ota/"):
+            name = "update.html" if url.path == "/update_firmware" else url.path[len("/ota/"):]
+            if OTA_WEB and (OTA_WEB / name).is_file():
+                raw = (OTA_WEB / name).read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", OTA_TYPES.get(Path(name).suffix, "application/octet-stream"))
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                return self.wfile.write(raw)
         answer = self.board.get(url.path, parse_qs(url.query))
         if answer is not None:
             return self.json(answer)

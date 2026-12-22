@@ -6,31 +6,12 @@
 #include "proximity.h"
 #include "notify.h"
 #include <config.h>
-#include <SPIFFS.h>
 #include <WiFi.h>
 #include <ArduinoJson.h>
-#include <ota_updater.h>
-#include <version.h>
+#include <OtaUpdates.h>
 #ifdef DISTANCE_SENSOR_ENABLED
 #include <LidarHelper.h>
 #endif
-
-bool spiffsPageExists(const char *path)
-{
-  return SPIFFS.exists(String(path) + ".gz") || SPIFFS.exists(path);
-}
-
-AsyncWebServerResponse *spiffsPage(AsyncWebServerRequest *request, const char *path)
-{
-  String gz = String(path) + ".gz";
-  if (SPIFFS.exists(gz))
-  {
-    AsyncWebServerResponse *res = request->beginResponse(SPIFFS, gz, "text/html; charset=utf-8");
-    res->addHeader("Content-Encoding", "gzip");
-    return res;
-  }
-  return request->beginResponse(SPIFFS, path, "text/html; charset=utf-8");
-}
 
 AsyncWebServer server(80);
 static AsyncWebSocket ws("/ws");
@@ -108,7 +89,7 @@ void handleRoot(AsyncWebServerRequest *request)
   Serial.print("User-Agent: ");
   Serial.println(userAgent);
 
-  otaPageActive = false;
+  OtaUpdates::updatePageClosed();
 
 #ifdef REDIRECT_MDNS_TO_IP
   // Windows resolves a .local name by asking the router first, waiting out an answer
@@ -140,27 +121,7 @@ void handleRoot(AsyncWebServerRequest *request)
   }
 #endif
 
-  if (spiffsPageExists("/index.html"))
-  {
-    // Never cache the shell: it carries the versioned asset URLs.
-    AsyncWebServerResponse *res = spiffsPage(request, "/index.html");
-    res->addHeader("Cache-Control", "no-cache");
-    request->send(res);
-  }
-  else
-  {
-    Serial.println("index.html not found");
-    request->send(spiffsPage(request, "/index_page_not_found.html"));
-  }
-}
-
-String getSpiffsVersion() {
-  File file = SPIFFS.open("/version.txt", "r");
-  if (!file) return "0.0";
-  String version = file.readStringUntil('\n');
-  file.close();
-  version.trim();
-  return version;
+  OtaUpdates::sendFile(request, "/index.html");
 }
 
 // Every output and input pin as built, in wiring order, for the pin map in Settings.
@@ -197,8 +158,7 @@ String identityJson()
 {
   bool ap = WiFi.getMode() == WIFI_AP;
   return "{\"project\":\"esp32_traffic_light_controler_sim\"" +
-         String(",\"firmware\":\"") + VERSION_FIRMWARE + "\"" +
-         ",\"spiffs\":\"" + getSpiffsVersion() + "\"" +
+         String(",\"firmware\":\"") + OtaUpdates::version() + "\"" +
          ",\"mac\":\"" + WiFi.macAddress() + "\"" +
          ",\"mode\":\"" + (ap ? "ap" : "station") + "\"" +
          ",\"ip\":\"" + (ap ? WiFi.softAPIP() : WiFi.localIP()).toString() + "\"}";
@@ -224,8 +184,9 @@ void handleGetConfig(AsyncWebServerRequest *request)
                         ",\"distance_sensor_built\":false" +
 #endif
                         ",\"pins\":" + pinsJson() +
-                        ",\"version_firmware\":\"" + String(VERSION_FIRMWARE) + "\"" +
-                        ",\"version_spiffs\":\"" + getSpiffsVersion() + "\"}";
+                        ",\"version_firmware\":\"" + String(OtaUpdates::version()) + "\"" +
+                        // The pages are part of the firmware now, so they share its version.
+                        ",\"version_spiffs\":\"" + String(OtaUpdates::version()) + "\"}";
 
   request->send(200, "application/json", jsonResponse);
 }
@@ -530,8 +491,7 @@ void handleToggleThemeMode(AsyncWebServerRequest *request)
 
 void handleFirmwareUpdateStateReset(AsyncWebServerRequest *request)
 {
-  otaPageActive = false;
-  Serial.println("OTA Page Active reset to false");
+  OtaUpdates::updatePageClosed();
   request->send(200, "application/json", "{\"message\": \"OTA state reset\"}");
 }
 
@@ -738,7 +698,6 @@ static ArBodyHandlerFunction lockedBody(ArBodyHandlerFunction handler)
 void setupWebServer()
 {
   server.on("/", HTTP_GET, handleRoot);
-  server.on("/update_firmware", HTTP_GET, handleFirmwareUpdate);
   server.on("/reset_ota_state", HTTP_POST, handleFirmwareUpdateStateReset);
   server.on("/get_current_state", HTTP_GET, handleGetCurrentState);
 #ifdef PED_SIGNAL_ENABLED
@@ -755,26 +714,20 @@ void setupWebServer()
   server.on("/toggle_light_mode", HTTP_GET, locked(handleToggleLightMode));
   server.on("/toggle_theme_mode", HTTP_GET, locked(handleToggleThemeMode));
 
-  // Assets are cached hard - re-fetching them over WiFi is what actually makes a reload slow. That is only safe because
-  // tools/bump_spiffs_version.py stamps ?v=<version> onto every CSS and JS
-  // reference, so a new SPIFFS build changes the URL. The HTML shell carrying
-  // those URLs is sent no-cache (see handleRoot) so the change is picked up at once.
-  server.serveStatic("/", SPIFFS, "/").setCacheControl("max-age=604800");
   server.onNotFound([](AsyncWebServerRequest *request)
                     {
     if (request->header("Accept").indexOf("application/json") != -1) {
         request->send(404, "application/json", "{\"error\":\"Not found\"}");
     } else {
-        auto res = spiffsPage(request, "/index_page_not_found.html");
-        res->setCode(404);
-        request->send(res);
+        if (!OtaUpdates::sendFile(request, "/index_page_not_found.html", 404))
+            request->send(404, "text/plain", "Not found");
     } });
 
   ws.onEvent([](AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType type, void *arg, uint8_t *data, size_t len)
              {
               if (type == WS_EVT_CONNECT) {
                 Serial.println("WebSocket client connected");
-                otaPageActive = false;
+                OtaUpdates::updatePageClosed();
                 
                 // Send the current modes to the client
                 String mode = lightMode ? "blink_mode" : "cycle_mode";
@@ -795,6 +748,6 @@ void setupWebServer()
   server.begin();
   Serial.println("HTTP server started");
 
-  setupOTA(server); // Enable OTA route
-  Serial.println("OTA setup complete");
+  // The update page, POST /update, /ota/* and every embedded page, images included.
+  OtaUpdates::begin(server, "VisTechProjectsOrg/esp32_traffic_light_controler_sim");
 }

@@ -17,11 +17,10 @@ because each request to the board costs a flat 0.08 s whatever its size and a co
 is mostly that overhead. Sources stay as three hand-editable files. The OTA page keeps
 its own separate files - it has to work while the main page's assets are being replaced.
 
-Run before uploading the filesystem:
-
-    python tools/bump_spiffs_version.py     # version + cache-bust first
-    python tools/build_spiffs.py
-    pio run -t uploadfs
+The firmware build runs this by itself (tools/stage_web.py, a pre-build step in
+platformio.ini), and the OtaUpdates library then builds data_build/ into the firmware:
+there is no separate filesystem image to upload any more. It can still be run by hand
+to see the sizes.
 """
 
 import gzip
@@ -42,7 +41,8 @@ COMPRESS = {".html", ".css", ".js", ".svg", ".json", ".txt"}
 # Pages whose local stylesheet and script are folded in, and so not staged on their own.
 INLINE_PAGES = {"index.html"}
 LINK_RE = re.compile(r'<link rel="stylesheet" href="(?P<file>[\w./-]+\.css)(?:\?v=[^"]*)?"\s*/?>')
-SCRIPT_RE = re.compile(r'<script src="(?P<file>[\w./-]+\.js)(?:\?v=[^"]*)?"></script>')
+# Local files only: a script from the board's root ("/ota/notice.js") is served by OtaUpdates.
+SCRIPT_RE = re.compile(r'<script src="(?P<file>[\w.-][\w./-]*\.js)(?:\?v=[^"]*)?"></script>')
 
 # Below this, the gzip header and the extra flash block cost more than they save.
 MIN_BYTES = 512
@@ -52,7 +52,7 @@ SPIFFS_MAX_PATH = 31
 
 
 # Pages that log the console version banner. They get the commit and branch on <body>.
-STAMPED_PAGES = {"index.html", "index_firmware_update.html"}
+STAMPED_PAGES = {"index.html"}
 
 
 def build_stamp():
@@ -152,7 +152,7 @@ def main():
           % (width, "TOTAL", raw_total / 1024.0, out_total / 1024.0,
              100.0 * (raw_total - out_total) / raw_total))
     print("\nStamped %s" % ("commit %s on %s" % stamp if stamp else "nothing - not a git checkout"))
-    print("Staged into %s - point uploadfs at it, not data/." % OUT.name)
+    print("Staged into %s, which the firmware build embeds." % OUT.name)
     return 0
 
 

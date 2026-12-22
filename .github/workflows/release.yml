@@ -1,0 +1,19 @@
+# Tag v1.2.3 and push the tag: the shared OtaUpdates workflow builds one firmware.bin (web
+# pages included), publishes the release, and offers it to the boards via firmware_prod.
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  release:
+    uses: VisTechProjectsOrg/esp32-ota-template/.github/workflows/release.yml@v1
+    permissions:
+      contents: write
+    with:
+      # config.h holds WiFi credentials and is not in the repo; a release starts as the
+      # example's open access point unless the board already has a network saved.
+      config-template: src/config.example.h
+      config-file: src/config.h

@@ -353,8 +353,7 @@ function renderPinMap(pins) {
 
 function applyConfig(c) {
     cfg = c;
-    $('version_number_firmware_label').textContent = 'FW: v' + c.version_firmware;
-    $('version_number_spiffs_label').textContent = 'SPIFFS: v' + c.version_spiffs;
+    $('version_number_firmware_label').textContent = 'Firmware: ' + c.version_firmware;
     renderPinMap(c.pins || []);
 
     show($('sensorBlock'), c.distance_sensor_enabled);
@@ -742,44 +741,6 @@ dialog.addEventListener('click', (event) => {
 });
 dialog.addEventListener('close', () => { document.body.style.overflow = ''; });
 
-// ---- new firmware notice ----
-
-// The phone asks GitHub, not the board: it works whenever the phone has internet, including
-// over mobile data while joined to the board's own WiFi. With no internet it stays silent.
-const RELEASE_INFO = 'https://raw.githubusercontent.com/VisTechProjectsOrg/esp32_traffic_light_controler_sim/firmware_prod/version.json';
-
-// 0.2.0 > 0.1.41: compare dotted numbers part by part.
-function isNewer(candidate, current) {
-    const a = String(candidate).split('.').map(Number);
-    const b = String(current).split('.').map(Number);
-    for (let i = 0; i < Math.max(a.length, b.length); i++) {
-        const d = (a[i] || 0) - (b[i] || 0);
-        if (d) return d > 0;
-    }
-    return false;
-}
-
-function checkForUpdate() {
-    if (!cfg) return;
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 8000);
-    fetch(RELEASE_INFO, { cache: 'no-store', signal: ctl.signal })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((latest) => {
-            if (!latest) return;
-            const firmware = isNewer(latest.firmware, cfg.version_firmware);
-            if (!firmware && !isNewer(latest.spiffs, cfg.version_spiffs)) return;
-            // Firmware first; once it is current, the web files can still be behind.
-            $('fwUpdateText').textContent = firmware
-                ? 'Controller firmware ' + latest.firmware + ' is available.'
-                : 'New web files (' + latest.spiffs + ') are available.';
-            $('version-update-banner').classList.add('shown');
-            $('firmwareUpdateBtn').classList.add('update-available');
-        })
-        .catch(() => { }) // offline: try again next hour
-        .finally(() => clearTimeout(timer));
-}
-
 // ---- sensor card info popups ----
 
 const INFO = {
@@ -972,7 +933,5 @@ document.addEventListener('visibilitychange', () => {
             // Once the page has settled, fetch the cat pictures so the first switch is instant.
             const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 2000));
             idle(preloadCatArt, { timeout: 5000 });
-            setTimeout(checkForUpdate, 3000);
-            setInterval(checkForUpdate, 60 * 60 * 1000);
         }, () => dismiss('Could not reach the controller'));
 })();

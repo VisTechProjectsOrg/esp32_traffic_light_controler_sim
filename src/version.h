@@ -1,1 +1,0 @@
-#define VERSION_FIRMWARE "0.1"
