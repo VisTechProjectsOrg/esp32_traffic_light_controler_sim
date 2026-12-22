@@ -93,15 +93,16 @@ factory.
 
 ### Why it gets its own channels
 
-Proximity mode uses the hand/man head as its indicator so the vehicle light can keep cycling
-undisturbed - flashing hand for the warning zone, solid hand for danger. On a parallel splice the
+The original plan had proximity use the hand/man head as its indicator - flashing hand for the
+warning zone, solid hand for danger. The firmware now guides on the vehicle lamps only, but the
+reasoning still holds for anything that drives the hand outside a crossing. On a parallel splice the
 countdown would read that warning flash as a clearance interval, count nonsense, and **relearn from
 it**, corrupting the real pedestrian cycle's number too. It cannot tell the two apart; they are
 electrically identical.
 
 So the countdown gets its own pair of channels (GPIO 14 / 13) and is driven only by the real ped
 phase. `set_ped_signal()` and `set_countdown_signal()` in `src/signals.cpp` are separate for exactly
-this reason: `ped.cpp` drives both together, `proximity.cpp` only ever touches the combo head.
+this reason: `ped.cpp` drives both together, and nothing else may drive the countdown.
 
 Total is then 7 channels, not 5.
 

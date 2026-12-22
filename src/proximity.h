@@ -51,7 +51,7 @@ const char *proximityStateName(ProximityState state);
 // Diagnostics for the web UI.
 float proximityRaw();
 float proximityFiltered();
-int16_t proximityStrength();
+uint16_t proximityStrength(); // 0-65535, 65535 = receiver saturated
 float proximityBaseline();
 int16_t proximityTemp(); // sensor die temperature, C
 bool proximityBaselineValid();

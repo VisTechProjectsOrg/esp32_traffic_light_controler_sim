@@ -240,6 +240,12 @@ h2 {
 
 .choice:disabled { opacity: 0.55; cursor: default; }
 
+/* The pressed control pulses until the board answers; the rest just ignore clicks. */
+.choice, .switch { transition: background-color 0.2s ease, color 0.2s ease; }
+.pending { animation: pending 0.9s ease-in-out infinite alternate; }
+[aria-busy="true"]:not(.pending) { cursor: progress; }
+@keyframes pending { to { opacity: 0.55; } }
+
 .switch-row {
     display: flex;
     align-items: center;
@@ -344,11 +350,6 @@ h2 {
 .distance[data-zone="warning"] { color: var(--yellow); }
 .distance[data-zone="danger"] { color: var(--red); }
 
-.range-warning {
-    font-size: 0.95rem;
-    font-weight: 700;
-    color: var(--red);
-}
 
 /* --p is how far along the track the front bumper sits, 0 at max range and 1 at the
    wall. --wz and --dz are where the yellow and red zones start, on the same scale. */
@@ -637,6 +638,12 @@ legend + .field,
     cursor: pointer;
     transition: color 0.15s ease, border-color 0.15s ease;
 }
+
+/* Bigger to tap than it looks. */
+.info { position: relative; }
+.info::before { content: ""; position: absolute; inset: -10px; }
+
+.chip-wrap { display: inline-flex; align-items: center; gap: 2px; }
 
 .info:hover, .info[aria-expanded] { color: var(--text); border-color: var(--muted); }
 

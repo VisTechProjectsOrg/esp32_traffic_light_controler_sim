@@ -29,7 +29,8 @@ void setRgbLedColor(bool red, bool yellow, bool green);
 void set_ped_signal(boolean walk_state, boolean dont_walk_state);
 
 // The countdown module, on its own pair of channels. Kept separate from the combo
-// head on purpose: proximity mode may flash the hand symbol for reasons that have
+// head on purpose (proximity uses only the vehicle lamps today, but was once planned to
+// flash the hand): the hand symbol may be driven for reasons that have
 // nothing to do with a pedestrian phase, and the countdown must not see that or it
 // will relearn a bogus clearance interval. Separate channels also leave the door
 // open to timing it independently of the combo head.

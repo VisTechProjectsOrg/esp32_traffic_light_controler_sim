@@ -37,13 +37,14 @@
 // TF-Luna returns 65535 when the receiver is saturated, and its own spec calls
 // anything under 100 unreliable. Both are judged in proximity.cpp, not here -
 // this file is just the driver.
-static const int16_t LIDAR_STRENGTH_MIN = 100;
+static const uint16_t LIDAR_STRENGTH_MIN = 100;
 static const uint16_t LIDAR_STRENGTH_SATURATED = 65535;
 
 void setupLidar();
 
 // One raw frame, no filtering and no validity policy. Returns false when no
-// frame was ready or the library rejected it. Filtering, strength gating and range limits all
+// frame was ready or it was corrupt. Weak, saturated and sunlight-flooded frames
+// are passed on: the library flags them, proximity.cpp decides. Filtering, strength gating and range limits all
 // live in proximity.cpp so there is a single place that decides what is real.
 bool readRawSample(int16_t &outDist_cm, float &outDist_ft, int16_t &outStr, int16_t &outTemp);
 

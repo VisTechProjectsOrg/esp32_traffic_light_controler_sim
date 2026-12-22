@@ -31,6 +31,8 @@ static bool flashing[outputCount];
 static bool flashOn = true;
 static unsigned long lastFlash = 0;
 
+static void dropPartner(int i);
+
 static bool lit(int i)
 {
   return held[i] && (!flashing[i] || flashOn);
@@ -93,6 +95,8 @@ bool setTestOutput(const String &output, bool state)
       return false;
     held[i] = state;
     flashing[i] = false;
+    if (state)
+      dropPartner(i); // same as the console: a ped head never lights both symbols
   }
   applyOutputs();
   return true;

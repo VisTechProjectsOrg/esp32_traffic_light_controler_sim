@@ -50,7 +50,7 @@ static int windowFill = 0;
 
 static float rawFt = -1;
 static float filteredFt = -1;
-static int16_t lastStrength = 0;
+static uint16_t lastStrength = 0;
 static int16_t lastTemp = 0;
 
 static float baseline = -1;
@@ -112,7 +112,7 @@ ProximityZone proximityZone() { return zone; }
 ProximityState proximityState() { return state; }
 float proximityRaw() { return rawFt; }
 float proximityFiltered() { return filteredFt; }
-int16_t proximityStrength() { return lastStrength; }
+uint16_t proximityStrength() { return lastStrength; }
 float proximityBaseline() { return baseline; }
 int16_t proximityTemp() { return lastTemp; }
 bool proximityBaselineValid() { return baselineValid; }
@@ -291,19 +291,23 @@ static bool sample(unsigned long now)
 
   if (!readRawSample(d_cm, ft, strength, temp))
   {
+    // Still recompute: enough failed frames in the window must drop the reading to -1
+    // rather than leave the last good distance standing after the sensor has gone.
     pushSample(false, 0);
+    float med;
+    filteredFt = medianOfWindow(med) ? med : -1;
     return true;
   }
 
-  lastStrength = strength;
+  lastStrength = (uint16_t)strength; // the sensor sends 0-65535; int16 would turn the top half negative
   lastTemp = temp;
   rawFt = ft;
 
   // Strength is the cheapest discriminator there is and the old code read it and
   // threw it away. Under spec minimum means the return is not trustworthy;
   // saturated means the receiver is blinded.
-  bool valid = strength >= LIDAR_STRENGTH_MIN &&
-               (uint16_t)strength != LIDAR_STRENGTH_SATURATED &&
+  bool valid = lastStrength >= LIDAR_STRENGTH_MIN &&
+               lastStrength != LIDAR_STRENGTH_SATURATED &&
                ft > 0 && ft <= MAX_RANGE_FT;
 
   pushSample(valid, ft);
@@ -383,6 +387,10 @@ bool proximityUpdate(unsigned long now)
       trackStartDistance = filteredFt;
       trackStartTime = now;
       alertShown = false;
+      // A previous approach can park mid-flash; start this one's flash from scratch.
+      flashCycles = 0;
+      lastFlashToggle = 0;
+      flashOn = false;
       Serial.printf("[PROX] tracking from %.2f ft\n", trackStartDistance);
     }
     ignoredLogged = false;

@@ -23,18 +23,26 @@ void setRgbLedColor(bool red, bool yellow, bool green)
 }
 #endif
 
+// Relay inputs are active low: set the pin high before it becomes an output, so it never
+// sits at 0 V, even for a moment.
+static void relayPinOff(int pin)
+{
+  digitalWrite(pin, HIGH);
+  pinMode(pin, OUTPUT);
+}
+
 void setupSignalPins()
 {
-  pinMode(LED_red_pin, OUTPUT);
-  pinMode(LED_yellow_pin, OUTPUT);
-  pinMode(LED_green_pin, OUTPUT);
+  relayPinOff(LED_red_pin);
+  relayPinOff(LED_yellow_pin);
+  relayPinOff(LED_green_pin);
   set_traffic_light(0, 0, 0);
 
 #ifdef PED_SIGNAL_ENABLED
-  pinMode(PED_walk_pin, OUTPUT);
-  pinMode(PED_dont_walk_pin, OUTPUT);
-  pinMode(PED_countdown_walk_pin, OUTPUT);
-  pinMode(PED_countdown_dont_walk_pin, OUTPUT);
+  relayPinOff(PED_walk_pin);
+  relayPinOff(PED_dont_walk_pin);
+  relayPinOff(PED_countdown_walk_pin);
+  relayPinOff(PED_countdown_dont_walk_pin);
   set_ped_signal(0, 0);
   set_countdown_signal(0, 0);
 #endif

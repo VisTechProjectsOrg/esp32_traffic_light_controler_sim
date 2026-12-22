@@ -7,8 +7,9 @@ sanity-checked without flashing the board.
 Run: python tools/proximity_sim.py
 """
 
-import re, statistics
-src = open('src/proximity.cpp', encoding='utf-8').read()
+import os, re, sys
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+src = open(os.path.join(ROOT, 'src', 'proximity.cpp'), encoding='utf-8').read()
 def const(name):
     m = re.search(r'%s\s*=\s*([0-9.]+)f?\s*;' % name, src)
     if not m: raise SystemExit("missing const: "+name)
@@ -33,7 +34,8 @@ class Prox:
         valid = dist is not None and strength>=100 and 0<dist<=MAXR
         s.win.append(dist if valid else None); s.win=s.win[-WIN:]
         good=[v for v in s.win if v is not None]
-        s.filt = statistics.median(good) if len(good)>=MINV else -1
+        # Upper middle value, exactly as medianOfWindow() in the firmware picks it.
+        s.filt = sorted(good)[len(good)//2] if len(good)>=MINV else -1
         have = s.filt>=0
         entry = min(s.base-MARGIN, s.dmax)
         target = have and s.bvalid and s.filt <= entry
@@ -143,3 +145,5 @@ print("")
 print("Known limitation: a person walking the length of the garage toward the sensor")
 print("looks identical to a slow car on distance alone. Signal strength is the")
 print("discriminator - watch it in the web diagnostics before hard-coding a gate.")
+
+sys.exit(0 if all(results) else 1)

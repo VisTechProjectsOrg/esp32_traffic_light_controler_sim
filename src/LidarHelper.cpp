@@ -44,7 +44,8 @@ bool readRawSample(int16_t &outDist_cm, float &outDist_ft, int16_t &outStr, int1
     if (LIDAR_SERIAL.available() < TFMP_FRAME_SIZE)
         return false;
 
-    if (!tfm.getData(d, s, t))
+    if (!tfm.getData(d, s, t) &&
+        tfm.status != TFMP_WEAK && tfm.status != TFMP_STRONG && tfm.status != TFMP_FLOOD)
         return false;
 
     outDist_cm = d;

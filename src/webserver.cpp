@@ -250,10 +250,21 @@ static const FieldBound *firstBadField(JsonDocument &doc, const FieldBound *boun
   return nullptr;
 }
 
+// 1, 0.25 or 18: no trailing zeros in a message a person reads.
+static String plainNumber(float v)
+{
+  String s = String(v, 2);
+  while (s.endsWith("0"))
+    s.remove(s.length() - 1);
+  if (s.endsWith("."))
+    s.remove(s.length() - 1);
+  return s;
+}
+
 static void sendBadField(AsyncWebServerRequest *request, const FieldBound *bad)
 {
   request->send(400, "application/json", "{\"error\": \"" + String(bad->key) + " must be " +
-                                             String(bad->lo, 2) + " to " + String(bad->hi, 2) + "\"}");
+                                             plainNumber(bad->lo) + " to " + plainNumber(bad->hi) + "\"}");
 }
 
 static const FieldBound lightBounds[] = {
@@ -490,6 +501,7 @@ void handleToggleLightMode(AsyncWebServerRequest *request)
   else
   {
     blinkAllColors = true; // Default to blinking all colors
+    randomBlinkMode = false;
   }
 
   Serial.println("Toggling " + String(lightMode ? "Blink Mode" : "Cycle Mode"));
@@ -497,6 +509,8 @@ void handleToggleLightMode(AsyncWebServerRequest *request)
   // Send update to all clients
   String jsonResponse = "{\"light_mode\":\"" + String(lightMode ? "blink_mode" : "cycle_mode") + "\"}";
   ws.textAll(jsonResponse); // Send update to all clients
+  if (lightMode)
+    ws.textAll("{\"blink_color\":\"all\"}");
 
   request->send(200, "text/plain", lightMode ? "Blink Mode Enabled" : "Cycle Mode Enabled");
 }

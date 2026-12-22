@@ -26,9 +26,14 @@ function api(path, body) {
     return fetch(path, opt)
         .then((r) => {
             if (!r.ok) {
-                const err = new Error(path + ' answered ' + r.status);
-                err.status = r.status;
-                throw err;
+                // Keep the board's own reason ("delay_red must be 1 to 600", "busy") for the message.
+                return r.text().then((text) => {
+                    const err = new Error(path + ' answered ' + r.status);
+                    err.status = r.status;
+                    try { err.reason = JSON.parse(text).error; } catch (e) { err.reason = ''; }
+                    console.warn(err.message + (err.reason ? ': ' + err.reason : ''));
+                    throw err;
+                });
             }
             return r;
         })
@@ -201,13 +206,13 @@ const clamp01 = (n) => Math.min(Math.max(n, 0), 1);
 
 function fmtFt(value) {
     const n = Number.parseFloat(value);
-    return (Number.isNaN(n) || n < 0) ? '--' : n.toFixed(2) + ' ft';
+    return (Number.isNaN(n) || n < 0) ? '--' : Number(n.toFixed(2)) + ' ft'; // 20 ft, 4.5 ft, 4.59 ft
 }
 
 function loadCarImages() {
     const imgs = Array.from(document.querySelectorAll('#car img'));
     imgs.forEach((img) => {
-        if (!img.src) img.src = versioned(img.dataset.src);
+        if (!img.src) img.src = img.dataset.src; // already stamped with the version by the build
     });
     return Promise.all(imgs.map(imageSettled));
 }
@@ -236,13 +241,12 @@ function setDistance(distance) {
     const max = cfg.distance_max;
     const dist = (distance === null) ? max : Math.max(distance, 0);
     let zone = '';
-    if (distance !== null) {
+    if (distance !== null && dist <= max) {
         zone = dist <= cfg.distance_danger ? 'danger' : dist <= cfg.distance_warning ? 'warning' : 'clear';
     }
 
     $('distance_to_wall_display').textContent = (distance === null) ? '--' : dist.toFixed(1);
     $('distanceReadout').dataset.zone = zone;
-    show($('warning'), dist > max);
 
     const track = $('track');
     const p = clamp01(1 - dist / max);
@@ -277,15 +281,22 @@ function zoneText(p) {
     return d <= cfg.distance_danger ? 'Stop' : d <= cfg.distance_warning ? 'Slow' : 'Clear';
 }
 
+// What the board is doing, in words that do not claim anything about the bay itself.
+const CHIP_LABEL = {
+    empty: 'Watching', tracking: 'Approaching?', guiding: 'Guiding', parked: 'Parked',
+    disconnected: 'No sensor', disabled: 'Off',
+};
+
 function updateSensorDiagnostics(p) {
     // Nothing on the wire beats whatever the state machine thinks it is doing.
     if (p.connected === false) p = { state: 'disconnected' };
     const state = $('diag_state');
-    state.textContent = p.state || '--';
+    state.textContent = CHIP_LABEL[p.state] || '--';
     state.dataset.state = p.state || '';
 
     showStrength(p.strength);
-    $('diag_baseline').textContent = p.baseline_valid ? fmtFt(p.baseline) : 'Measuring...';
+    $('diag_baseline').textContent = p.state === 'disconnected' ? '--'
+        : p.baseline_valid ? fmtFt(p.baseline) : 'Measuring...';
     $('diag_zone').textContent = zoneText(p);
 
 }
@@ -298,7 +309,7 @@ $('relearnBaseline').addEventListener('click', () => {
     btn.textContent = 'Relearning...';
     apiJson('/proximity_control', { action: 'relearn' })
         .then(updateSensorDiagnostics)
-        .catch(() => toast('Relearn failed - controller did not respond', true))
+        .catch((err) => toast('Relearn failed - ' + (err.reason || 'controller did not respond'), true))
         .finally(() => {
             btn.disabled = false;
             btn.textContent = 'Relearn baseline';
@@ -382,25 +393,40 @@ function renderControls() {
 }
 
 // The toggle routes flip state rather than set it, so a double tap would undo itself.
-// Everything is locked until the board has answered and been re-read.
-function command(path) {
-    controls.forEach((c) => { c.disabled = true; });
+// Every control ignores clicks until the board has answered and been re-read; only the
+// one that was pressed shows it is working.
+let commandBusy = false;
+
+function command(path, pressed) {
+    if (commandBusy) return;
+    commandBusy = true;
+    pressed.classList.add('pending');
+    controls.forEach((c) => c.setAttribute('aria-busy', 'true'));
     api(path)
         .then(syncState)
-        .catch(() => {
+        .catch((err) => {
             renderControls();
-            toast('Controller did not respond', true);
+            toast(err.reason || 'Controller did not respond', true);
         })
-        .finally(() => controls.forEach((c) => { c.disabled = false; }));
+        .finally(() => {
+            commandBusy = false;
+            pressed.classList.remove('pending');
+            controls.forEach((c) => c.removeAttribute('aria-busy'));
+        });
 }
 
 modeButtons.forEach((b) => b.addEventListener('click', () => {
-    if (b.dataset.mode !== lightMode) command('/toggle_light_mode');
+    if (b.dataset.mode !== lightMode) command('/toggle_light_mode', b);
 }));
 
-colorButtons.forEach((b) => b.addEventListener('click', () => command('/blink_mode?color=' + b.dataset.color)));
+colorButtons.forEach((b) => b.addEventListener('click', () => command('/blink_mode?color=' + b.dataset.color, b)));
 
-themeSwitch.addEventListener('change', () => command('/toggle_theme_mode'));
+// A checkbox flips before any handler runs, so refuse the click itself while busy.
+themeSwitch.addEventListener('click', (event) => { if (commandBusy) event.preventDefault(); });
+themeSwitch.addEventListener('change', () => {
+    catFailed = false; // give the pictures another chance each time cat mode is switched
+    command('/toggle_theme_mode', themeSwitch);
+});
 
 $('pageTitle').addEventListener('click', timeWasted);
 $('light').addEventListener('click', timeWasted);
@@ -653,9 +679,9 @@ function saveSettings(event) {
             dialog.close();
             toast('Settings saved');
         })
-        .catch(() => {
+        .catch((err) => {
             setSettingsBusy(null);
-            settingsError('Not saved - the controller did not respond. Try again.');
+            settingsError('Not saved - ' + (err.reason || 'the controller did not respond. Try again.'));
         });
 }
 
@@ -676,14 +702,19 @@ dialog.addEventListener('cancel', (event) => {
     if (settingsBusy) event.preventDefault();
 });
 // A click that lands on the dialog element itself is on the backdrop; the form covers the rest.
+// It must also have started there, or a text selection dragged out of an input closes it.
+let pressOnBackdrop = false;
+dialog.addEventListener('mousedown', (event) => { pressOnBackdrop = event.target === dialog; });
 dialog.addEventListener('click', (event) => {
-    if (event.target === dialog) closeSettings();
+    if (event.target === dialog && pressOnBackdrop) closeSettings();
+    pressOnBackdrop = false;
 });
 dialog.addEventListener('close', () => { document.body.style.overflow = ''; });
 
 // ---- sensor card info popups ----
 
 const INFO = {
+    state: 'Watching: nothing being guided, whatever it sees counts as background. Approaching?: something new appeared and it is checking that it really comes in. Guiding: the lights show the zones. Parked: the car stopped, lights back to the normal cycle. No sensor: nothing on the wire.',
     baseline: 'What the sensor sees with nothing there, like the back wall or the open door. Something has to be 2 ft closer than this to count. It is measured over about 10 seconds after power-up or a relearn, so keep the bay clear then. Relearn after moving something permanent in front of the sensor.',
     strength: 'How much of the laser comes back. Strong or OK is fine. Weak is a dark or distant target. Too weak readings are ignored, and Blinded means a shiny surface is reflecting straight back.',
     zone: 'Which band the distance is in: Clear (green), Slow (yellow), Stop (red), or Out of range past the green zone. The lights only follow it while a car is being guided in.',
@@ -701,12 +732,14 @@ function openInfo(btn, pinned) {
     infoPinned = pinned;
     document.querySelectorAll('.info[aria-expanded]').forEach((b) => b.removeAttribute('aria-expanded'));
     btn.setAttribute('aria-expanded', 'true');
+    btn.setAttribute('aria-describedby', 'infoPop');
     infoPop.classList.add('open');
 }
 
 function closeInfo() {
     if (!infoFor) return;
     infoFor.removeAttribute('aria-expanded');
+    infoFor.removeAttribute('aria-describedby');
     infoFor = null;
     infoPinned = false;
     infoPop.classList.remove('open');

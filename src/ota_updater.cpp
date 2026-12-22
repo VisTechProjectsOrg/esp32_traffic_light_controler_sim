@@ -8,7 +8,7 @@
 #include <SPIFFS.h>
 
 // Define the shared globals with external linkage
-bool otaPageActive = false;
+volatile bool otaPageActive = false;
 static volatile unsigned long otaPageOpenedAt = 0;
 static const unsigned long OTA_PAGE_MAX_MS = 10UL * 60 * 1000;
 volatile bool shouldReboot = false;
