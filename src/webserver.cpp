@@ -184,7 +184,6 @@ static String pinsJson()
 #endif
 #ifdef DISTANCE_SENSOR_ENABLED
   add("Sensor TX", LIDAR_RX);
-  add("Sensor RX", LIDAR_TX);
 #endif
 #ifdef RGB_LED_ENABLED
   add("Status LED", RGB_LED_PIN);

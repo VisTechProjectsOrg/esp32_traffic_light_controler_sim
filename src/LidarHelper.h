@@ -5,24 +5,19 @@
 
 #define LIDAR_SERIAL Serial2
 // The sensor streams by itself and picks its own range internally, so nothing is ever sent.
-// LIDAR_TX only holds the sensor's RX at the idle level, so noise on a loose wire cannot
-// read as a command. Both sit away from the relay side of the board; neither is a strapping pin.
+// Its TX goes to an input-only pin on the relay side; its RX is wired to 3.3 V, the serial
+// idle level, so a loose wire cannot pick up noise that reads as a command. GPIO 34 has no
+// internal pull-up: with the sensor unplugged the input floats unless a 10k pull-up is fitted.
 #ifndef LIDAR_RX
-#define LIDAR_RX 23 // from the sensor's TX
-#endif
-#ifndef LIDAR_TX
-#define LIDAR_TX 22 // to the sensor's RX, idle only
+#define LIDAR_RX 34 // from the sensor's TX
 #endif
 
 #if defined(DISTANCE_SENSOR_ENABLED) && \
     (LIDAR_RX == LED_red_pin || LIDAR_RX == LED_yellow_pin || LIDAR_RX == LED_green_pin || \
      LIDAR_RX == PED_walk_pin || LIDAR_RX == PED_dont_walk_pin || \
      LIDAR_RX == PED_countdown_walk_pin || LIDAR_RX == PED_countdown_dont_walk_pin || \
-     LIDAR_RX == RGB_LED_PIN || LIDAR_TX == LED_red_pin || LIDAR_TX == LED_yellow_pin || \
-     LIDAR_TX == LED_green_pin || LIDAR_TX == PED_walk_pin || LIDAR_TX == PED_dont_walk_pin || \
-     LIDAR_TX == PED_countdown_walk_pin || LIDAR_TX == PED_countdown_dont_walk_pin || \
-     LIDAR_TX == RGB_LED_PIN || LIDAR_TX == LIDAR_RX)
-#error "A sensor pin is already used by a relay or the RGB LED. Give the sensor free pins."
+     LIDAR_RX == RGB_LED_PIN)
+#error "LIDAR_RX is already used by a relay or the RGB LED. Give the sensor a free pin."
 #endif
 
 // TF-Luna returns 65535 when the receiver is saturated, and its own spec calls

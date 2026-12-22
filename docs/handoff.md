@@ -180,7 +180,7 @@ fix; history scrubbing does not help once public.
 
 1. **Phone test of AP mode** - the DHCP-hands-out-DNS half, above.
 2. ~~Rotate the WiFi password that is in git history.~~ Done 2026-12-20.
-3. ~~Give the TF-Luna a new RX pin.~~ GPIO 23 / 22 since 2026-12-21, sensor back on. Bench and garage boards
+3. ~~Give the TF-Luna a new RX pin.~~ GPIO 34 since 2026-12-21, its RX tied to 3.3 V, sensor back on. Bench and garage boards
    now share one pin map; only the WiFi lines in `config.h` differ.
    Pick pins with a pull-up available - 34-39 have none, and a floating RX would look like a sensor.
 4. The sensor card has only been driven with injected messages - the sensor is disabled on the
