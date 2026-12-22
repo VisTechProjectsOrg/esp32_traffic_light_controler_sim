@@ -99,6 +99,41 @@ button, input, select { font: inherit; color: inherit; }
 .btn, .icon-btn { transition: background-color 0.15s ease, border-color 0.15s ease, filter 0.15s ease; }
 .choice { transition: background-color 0.15s ease, color 0.15s ease, filter 0.15s ease; }
 
+/* ---- new firmware notice: a bar under the header, in the page flow ---- */
+
+.version-update-bar {
+    display: grid;
+    grid-template-rows: 0fr;
+    background: var(--accent);
+    color: #06121f;
+    transition: grid-template-rows 0.3s ease;
+}
+
+.version-update-bar.shown { grid-template-rows: 1fr; }
+.version-update-bar > .version-update-inner { overflow: hidden; }
+
+.version-update-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 14px;
+    font-weight: 600;
+}
+
+.version-update-bar.shown .version-update-inner { padding-top: 8px; padding-bottom: 8px; }
+
+.version-update-bar .btn {
+    min-height: 34px;
+    padding: 0 16px;
+    background: #06121f;
+    border-color: #06121f;
+    color: var(--accent);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+}
+
 /* ---- signal heads ---- */
 
 .layout {
