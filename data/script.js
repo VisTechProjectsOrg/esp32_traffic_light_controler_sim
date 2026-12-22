@@ -684,7 +684,7 @@ dialog.addEventListener('close', () => { document.body.style.overflow = ''; });
 // ---- sensor card info popups ----
 
 const INFO = {
-    baseline: 'What the sensor sees with nothing there, like the back wall or the open door. Something has to be 2 ft closer than this to count. It is measured over about 20 seconds after power-up or a relearn, so keep the bay clear then. Relearn after moving something permanent in front of the sensor.',
+    baseline: 'What the sensor sees with nothing there, like the back wall or the open door. Something has to be 2 ft closer than this to count. It is measured over about 10 seconds after power-up or a relearn, so keep the bay clear then. Relearn after moving something permanent in front of the sensor.',
     strength: 'How much of the laser comes back. Strong or OK is fine. Weak is a dark or distant target. Too weak readings are ignored, and Blinded means a shiny surface is reflecting straight back.',
     zone: 'Which band the distance is in: Clear (green), Slow (yellow), Stop (red), or Out of range past the green zone. The lights only follow it while a car is being guided in.',
     temp: "The sensor chip's own temperature, which runs well above the air. The sensor is rated for air from -10 to 60 C.",

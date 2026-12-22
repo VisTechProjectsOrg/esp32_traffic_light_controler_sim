@@ -20,7 +20,7 @@ static const float MAX_RANGE_FT = 20.0f; // garage depth
 static const float BASELINE_MARGIN_FT = 2.0f;
 // Background is considered settled when it holds this steady for BASELINE_LEARN_MS.
 static const float BASELINE_STABLE_FT = 0.5f;
-static const unsigned long BASELINE_LEARN_MS = 20000;
+static const unsigned long BASELINE_LEARN_MS = 10000; // short, so a fresh power-up is ready soon
 
 // How far a target must close before it counts as a car is approach_min, a setting.
 // A car enters through the far boundary, so its first detection lands just inside
