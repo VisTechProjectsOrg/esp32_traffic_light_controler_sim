@@ -733,7 +733,8 @@ legend + .field,
     color: var(--muted);
 }
 
-.about .btn { margin-left: auto; }
+.about .btn { margin-left: auto; font-size: 17px; } /* the page's button size, not the footer's small text */
+.about .btn.update-available { background: var(--green); border-color: var(--green); color: #06121f; }
 
 /* ---- splash, lost connection, toast ---- */
 

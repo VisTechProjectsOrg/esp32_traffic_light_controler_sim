@@ -774,6 +774,7 @@ function checkForUpdate() {
                 ? 'Controller firmware ' + latest.firmware + ' is available.'
                 : 'New web files (' + latest.spiffs + ') are available.';
             $('version-update-banner').classList.add('shown');
+            $('firmwareUpdateBtn').classList.add('update-available');
         })
         .catch(() => { }) // offline: try again next hour
         .finally(() => clearTimeout(timer));
