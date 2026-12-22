@@ -281,6 +281,8 @@ function zoneText(p) {
     return d <= cfg.distance_danger ? 'Stop' : d <= cfg.distance_warning ? 'Slow' : 'Clear';
 }
 
+let lastBaseline = null; // the learned empty-bay distance, once there is one
+
 // What the board is doing, in words that do not claim anything about the bay itself.
 const CHIP_LABEL = {
     empty: 'Watching', tracking: 'Detected', guiding: 'Guiding', parked: 'Parked',
@@ -294,6 +296,7 @@ function updateSensorDiagnostics(p) {
     state.textContent = CHIP_LABEL[p.state] || '--';
     state.dataset.state = p.state || '';
 
+    lastBaseline = p.baseline_valid ? p.baseline : null;
     showStrength(p.strength);
     $('diag_baseline').textContent = p.state === 'disconnected' ? '--'
         : p.baseline_valid ? fmtFt(p.baseline) : 'Measuring...';
@@ -564,6 +567,17 @@ function updatePhaseTotal(event) {
         ' Then solid hand until the next ' + which + '.';
 }
 
+// Where the lights take over: a car is first picked up at the green zone, or 2 ft inside the
+// empty bay if that is nearer, and has to close the approach distance from there.
+function updateApproachHint() {
+    const green = Number($('distance_max').value);
+    const approach = Number($('approach_min').value);
+    const start = lastBaseline === null ? green : Math.min(green, lastBaseline - 2);
+    const at = start - approach;
+    $('approachHint').textContent = 'feet a car must close before the lights react'
+        + (green > 0 && approach > 0 && at > 0 ? ', so they take over at about ' + Number(at.toFixed(1)) + ' ft' : '');
+}
+
 function fillSettings() {
     releaseAuto($('ped_fdw'));
     ['delay_red', 'delay_yellow', 'delay_green'].concat(DISTANCE_IDS)
@@ -582,6 +596,7 @@ function fillSettings() {
         $('ped_chain_phase').value = ped.chain_phase;
     }
     updatePhaseTotal();
+    updateApproachHint();
 }
 
 function openSettings() {
@@ -690,6 +705,7 @@ $('closeSettings').addEventListener('click', closeSettings);
 $('cancelSettings').addEventListener('click', closeSettings);
 form.addEventListener('submit', saveSettings);
 $('toggle_distance_sensor_switch').addEventListener('change', toggleDistanceSensorInputs);
+['distance_max', 'approach_min'].forEach((id) => $(id).addEventListener('input', updateApproachHint));
 
 ['ped_walk', 'ped_fdw', 'ped_dw', 'ped_delay', 'ped_mode', 'ped_chain_phase', 'delay_red', 'delay_green']
     .forEach((id) => {
