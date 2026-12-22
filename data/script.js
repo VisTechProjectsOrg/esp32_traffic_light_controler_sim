@@ -283,7 +283,7 @@ function zoneText(p) {
 
 // What the board is doing, in words that do not claim anything about the bay itself.
 const CHIP_LABEL = {
-    empty: 'Watching', tracking: 'Approaching?', guiding: 'Guiding', parked: 'Parked',
+    empty: 'Watching', tracking: 'Detected', guiding: 'Guiding', parked: 'Parked',
     disconnected: 'No sensor', disabled: 'Off',
 };
 
@@ -714,7 +714,7 @@ dialog.addEventListener('close', () => { document.body.style.overflow = ''; });
 // ---- sensor card info popups ----
 
 const INFO = {
-    state: 'Watching: nothing being guided, whatever it sees counts as background. Approaching?: something new appeared and it is checking that it really comes in. Guiding: the lights show the zones. Parked: the car stopped, lights back to the normal cycle. No sensor: nothing on the wire.',
+    state: 'Watching: nothing being guided, whatever it sees counts as background. Detected: something new appeared and it is checking that it really comes in. Guiding: the lights show the zones. Parked: the car stopped, lights back to the normal cycle. No sensor: nothing on the wire.',
     baseline: 'What the sensor sees with nothing there, like the back wall or the open door. Something has to be 2 ft closer than this to count. It is measured over about 10 seconds after power-up or a relearn, so keep the bay clear then. Relearn after moving something permanent in front of the sensor.',
     strength: 'How much of the laser comes back. Strong or OK is fine. Weak is a dark or distant target. Too weak readings are ignored, and Blinded means a shiny surface is reflecting straight back.',
     zone: 'Which band the distance is in: Clear (green), Slow (yellow), Stop (red), or Out of range past the green zone. The lights only follow it while a car is being guided in.',
