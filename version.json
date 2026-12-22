@@ -1,4 +1,3 @@
 {
-    "spiffs":  "0.2.3",
-    "firmware":  "0.2.3"
+    "firmware":  "0.3.0"
 }
