@@ -236,7 +236,7 @@ function setDistance(distance) {
     const max = cfg.distance_max;
     const dist = (distance === null) ? max : Math.max(distance, 0);
     let zone = '';
-    if (distance !== null && proxState === 'guiding') {
+    if (distance !== null) {
         zone = dist <= cfg.distance_danger ? 'danger' : dist <= cfg.distance_warning ? 'warning' : 'clear';
     }
 
@@ -257,8 +257,6 @@ function setDistance(distance) {
     lastP = p;
 }
 
-let proxState = '';
-
 // Words first, the number in brackets. Under 100 the sensor's own spec calls the reading
 // unreliable; 65535 (or -1 once squeezed into 16 bits) means the receiver is blinded.
 function showStrength(s) {
@@ -270,11 +268,12 @@ function showStrength(s) {
     dd.replaceChildren(word + ' ', num);
 }
 
+// The band the distance is in, like a gauge. The lamps only follow it while a car is guided in.
 function zoneText(p) {
-    if (p.state === 'disconnected' || p.state === undefined) return '--';
-    if (p.filtered !== undefined && p.filtered < 0) return 'Out of range';
-    if (p.state !== 'guiding') return 'None';
-    return { clear: 'Clear', warning: 'Slow', danger: 'Stop' }[p.zone] || 'None';
+    if (p.state === 'disconnected' || p.state === undefined || !cfg) return '--';
+    const d = p.filtered;
+    if (d === undefined || d === null || d < 0 || d > cfg.distance_max) return 'Out of range';
+    return d <= cfg.distance_danger ? 'Stop' : d <= cfg.distance_warning ? 'Slow' : 'Clear';
 }
 
 function updateSensorDiagnostics(p) {
@@ -288,11 +287,6 @@ function updateSensorDiagnostics(p) {
     $('diag_baseline').textContent = p.baseline_valid ? fmtFt(p.baseline) : 'learning...';
     $('diag_zone').textContent = zoneText(p);
 
-    // The distance only takes a zone colour while a car is being guided in.
-    if (proxState !== (p.state || '')) {
-        proxState = p.state || '';
-        setDistance(lastDistance);
-    }
 }
 
 const queryProximity = () => apiJson('/proximity_control', { action: 'query' }).then(updateSensorDiagnostics);
@@ -691,7 +685,7 @@ dialog.addEventListener('close', () => { document.body.style.overflow = ''; });
 const INFO = {
     baseline: 'What the sensor sees with nothing there, like the back wall or the open door. Something has to be 2 ft closer than this to count. Relearn after moving something permanent in front of the sensor.',
     strength: 'How much of the laser comes back. Strong or OK is fine. Weak is a dark or distant target. Too weak readings are ignored, and Blinded means a shiny surface is reflecting straight back.',
-    zone: 'Set while a car is being guided in: Clear (green), Slow (yellow), Stop (red). None when nothing is being guided, Out of range when nothing is within reach.',
+    zone: 'Which band the distance is in: Clear (green), Slow (yellow), Stop (red), or Out of range past the green zone. The lights only follow it while a car is being guided in.',
     temp: "The sensor chip's own temperature, which runs well above the air. The sensor is rated for air from -10 to 60 C.",
 };
 const infoPop = $('infoPop');

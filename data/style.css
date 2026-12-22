@@ -340,7 +340,6 @@ h2 {
 }
 
 .distance small { font-size: 1.1rem; font-weight: 600; color: var(--muted); }
-.distance { color: var(--muted); }
 .distance[data-zone="clear"] { color: var(--green); }
 .distance[data-zone="warning"] { color: var(--yellow); }
 .distance[data-zone="danger"] { color: var(--red); }
