@@ -5,16 +5,17 @@
 
 #define LIDAR_SERIAL Serial2
 // The sensor streams by itself and picks its own range internally, so nothing is ever sent.
-// Its TX goes to an input-only pin on the relay side; its RX is wired to 3.3 V, the serial
-// idle level, so a loose wire cannot pick up noise that reads as a command. GPIO 34 has no
+// Its TX goes to an input-only pin on the relay side. Its RX goes to LIDAR_TX or to 3.3 V,
+// both the serial idle level, so a loose wire cannot pick up noise that reads as a command. GPIO 34 has no
 // internal pull-up: with the sensor unplugged the input floats unless a 10k pull-up is fitted.
 #ifndef LIDAR_RX
 #define LIDAR_RX 34 // from the sensor's TX
 #endif
-// To send the sensor commands one day, wire its RX to a free pin instead of 3.3 V and set that
-// pin here. Not 12: a strapping pin held high at power-up stops the board booting.
+// To the sensor's RX, on the other side of the board. Nothing is sent today; it only idles high,
+// so the sensor's RX may go to this pin or straight to 3.3 V. Not 12: a strapping pin held
+// high at power-up stops the board booting. -1 leaves it unassigned.
 #ifndef LIDAR_TX
-#define LIDAR_TX -1 // not connected
+#define LIDAR_TX 23
 #endif
 
 #if defined(DISTANCE_SENSOR_ENABLED) && \
