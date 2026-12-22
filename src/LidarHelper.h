@@ -6,7 +6,7 @@
 #define LIDAR_SERIAL Serial2
 // Only RX is wired: the sensor streams by itself and picks its own range internally.
 #ifndef LIDAR_RX
-#define LIDAR_RX 25
+#define LIDAR_RX 23 // sensor TX; away from the relay side of the board, not a strapping pin
 #endif
 
 #if defined(DISTANCE_SENSOR_ENABLED) && \

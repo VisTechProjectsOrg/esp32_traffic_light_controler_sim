@@ -19,9 +19,9 @@
 
 const unsigned long blinkInterval = 1000;        // Traffic light blink mode interval in milliseconds
 
-// UART for TF-Luna. Off: its RX pin in LidarHelper.h (25) now carries the red relay.
-// Give the sensor a free pin there before turning this back on.
-// #define DISTANCE_SENSOR_ENABLED // programticly enable distance sensor
+// TF-Luna distance sensor, its TX wired to GPIO 23 (LIDAR_RX in LidarHelper.h). With nothing
+// plugged in the board reports no sensor and the settings switch stays off.
+#define DISTANCE_SENSOR_ENABLED // programticly enable distance sensor
 
 // Onboard RGB LED (Freenove ESP32-WROOM)
 #define RGB_LED_ENABLED
